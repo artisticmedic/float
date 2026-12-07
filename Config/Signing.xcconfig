@@ -1,0 +1,10 @@
+// Signing for local builds. Without Config/Local.xcconfig the app is signed ad hoc,
+// which runs fine but makes macOS ask for Accessibility and Screen Recording again
+// after every rebuild. To keep those grants, copy Local.xcconfig.example to
+// Local.xcconfig and fill in your own identity.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+PROVISIONING_PROFILE_SPECIFIER =
+
+#include? "Local.xcconfig"

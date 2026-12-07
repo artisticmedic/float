@@ -1,0 +1,21 @@
+cask "flotilla" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "https://github.com/artisticmedic/flotilla/releases/download/v#{version}/Flotilla-#{version}-arm64.dmg"
+  name "Flotilla"
+  desc "Menu bar grid switcher for Google Chrome windows"
+  homepage "https://timgailey.com/apps/flotilla/"
+
+  # `:tahoe` means macOS 26 or later; Homebrew deprecates the ">= :tahoe" string form.
+  depends_on macos: :tahoe
+  depends_on arch: :arm64
+
+  app "Flotilla.app"
+
+  # Flotilla writes thumbnails to its Caches folder and settings to its preferences, nowhere else.
+  zap trash: [
+    "~/Library/Caches/com.timgailey.flotilla",
+    "~/Library/Preferences/com.timgailey.flotilla.plist",
+  ]
+end

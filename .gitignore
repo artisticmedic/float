@@ -1,0 +1,21 @@
+# XcodeGen-generated project — regenerate with `xcodegen generate`
+*.xcodeproj/
+
+# Build products
+.build/
+DerivedData/
+build/
+
+# macOS cruft
+.DS_Store
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+buildServer.json
+
+# Local signing identity (see Config/Signing.xcconfig)
+Config/Local.xcconfig
+
+# Rendered by scripts/finalize-dmg.sh; it is copied to the tap, not committed here.
+Casks/flotilla.rb

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	App Sandbox is intentionally DISABLED.
+
+	Flotilla needs the Accessibility API (AXUIElementCreateApplication across
+	other processes) to enumerate and raise Chrome windows, and later relies on
+	private symbols (e.g. _SLPSSetFrontProcessWithOptions, _AXUIElementGetWindow).
+	Cross-process AX and those private APIs are incompatible with the App Sandbox,
+	so Flotilla ships as a non-sandboxed, directly-distributed (dev-signed) app.
+	MAS distribution is explicitly out of scope.
+	-->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+</dict>
+</plist>
