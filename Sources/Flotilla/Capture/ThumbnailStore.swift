@@ -23,7 +23,7 @@ enum ThumbnailState {
     /// frame from the session cache (when the window can't be live-captured — minimized /
     /// other-Space); both render identically (the cells are snapshots, per user intent).
     case image(NSImage)
-    /// No image and nothing cached; the card shows a blank tile.
+    /// No image and nothing cached; the card falls back to the window's title.
     case placeholder
 }
 
