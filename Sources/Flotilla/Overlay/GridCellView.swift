@@ -44,6 +44,7 @@ struct GridCellView: View {
 
     private var meta: LaneMetadata { metaStore.metadata(for: window.identityKey) }
     private var displayTitle: String { meta.displayTitle(fallbackLabel: window.label) }
+    private var cardText: ChromeWindow.CardText { window.cardText(fallbackLabel: displayTitle) }
     private var assignedStatus: StatusLabel? { labelStore.label(for: meta.statusLabelID) }
 
     /// A window with no slot-map entry can't address itself, so it can't be renamed or moved.
@@ -289,12 +290,46 @@ struct GridCellView: View {
                         .aspectRatio(contentMode: .fill)
                 }
                 .opacity(window.isMinimized ? 0.55 : 1)
-            case .loading, .placeholder:
+            case .loading:
                 Color.clear
+            case .placeholder:
+                textTile
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(tileShape)
+    }
+
+    private var textTile: some View {
+        let content = cardText
+        let fontSize = min(max((width * 0.038).rounded(), 16), 22)
+        let pad = min(max((width * 0.048).rounded(), 18), 28)
+        // Matches the header title's left edge (`keycapSize` + 8pt spacing) inside `Palette.inset`.
+        let leadingPad = Palette.keycapSize + 8
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: content.primary)
+                .font(.system(size: fontSize, weight: content.isFallback ? .regular : .medium))
+                .foregroundStyle(content.isFallback ? Palette.inkDim : Palette.ink)
+                .lineSpacing(4)
+                .lineLimit(3)
+                .truncationMode(.tail)
+                .multilineTextAlignment(.leading)
+
+            if let secondary = content.secondary {
+                Text(verbatim: secondary)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Palette.inkDim)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .opacity(window.isMinimized ? 0.65 : 1)
+        .padding(.top, pad)
+        .padding(.leading, leadingPad)
+        .padding(.trailing, max(pad, leadingPad - 6))
+        .padding(.bottom, pad)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Palette.scrim.opacity(0.45))
     }
 
     // MARK: - Context menu
@@ -345,6 +380,16 @@ struct GridCellView: View {
 
     private var accessibilityDescription: String {
         var parts = ["\(number): \(displayTitle)"]
+        if case .placeholder = thumbnail {
+            let content = cardText
+            if !displayTitle.localizedCaseInsensitiveContains(content.primary) {
+                parts.append(content.primary)
+            }
+            if let secondary = content.secondary,
+               !displayTitle.localizedCaseInsensitiveContains(secondary) {
+                parts.append(secondary)
+            }
+        }
         if let workspace = window.lane?.workspace.trimmedNonEmpty { parts.append(workspace) }
         if let port = window.lane?.primaryPort { parts.append("port \(port)") }
         if let status = assignedStatus { parts.append(status.name) }
