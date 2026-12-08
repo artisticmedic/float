@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Summarize Flotilla stage timings and opening outcomes from a unified-log stream.
+"""Summarize Float stage timings and opening outcomes from a unified-log stream.
 
 Record a log while you use the app, then summarize it:
 
     /usr/bin/log stream --level info --style compact \
-      --predicate 'subsystem == "com.timgailey.flotilla"' > flotilla.log
-    python3 Tools/summarize-performance.py flotilla.log
+      --predicate 'subsystem == "com.timgailey.float"' > float.log
+    python3 Tools/summarize-performance.py float.log
 """
 
 import argparse
@@ -56,7 +56,7 @@ def parse_log(lines):
                 day_offset += 24 * 3600
             previous_time = wall_time
             timestamp = wall_time + day_offset
-        process = re.search(r"Flotilla\[(\d+)[:\]]", line)
+        process = re.search(r"Float\[(\d+)[:\]]", line)
         process = process.group(1) if process else "unknown"
         request = re.search(r"\brequest=(\S+)", line)
         request = request.group(1) if request else None

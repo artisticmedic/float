@@ -7,13 +7,13 @@
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.timgailey.flotilla</string>
+	<string>com.timgailey.float</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Flotilla</string>
+	<string>Float</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flotilla</string>
+	<string>Float</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
@@ -21,9 +21,11 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Tim Gailey</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Float shows a picture of each Chrome window in the grid.</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.developer-tools</string>
 	<!-- Matches the real deployment target (project.yml: macOS 26 — Liquid Glass). The old
@@ -33,15 +35,15 @@
 	<!-- Menu-bar-only agent: no Dock icon, no app menu. -->
 	<key>LSUIElement</key>
 	<true/>
-	<!-- Register flotilla:// so `open flotilla://show` reaches the live process. -->
+	<!-- Register float:// so `open float://show` reaches the live process. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.timgailey.flotilla.url</string>
+			<string>com.timgailey.float.url</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>flotilla</string>
+				<string>float</string>
 			</array>
 		</dict>
 	</array>

@@ -51,9 +51,9 @@ class PerformanceSummaryTests(unittest.TestCase):
 
     def test_process_restarts_and_midnight(self):
         result = summary.parse_log([
-            "23:59:59.900 Flotilla[1:a] summon reached — source=Finder",
-            "00:00:00.100 Flotilla[2:a] overlay shown — source=Finder",
-            "00:00:00.200 Flotilla[1:a] overlay shown — source=Finder",
+            "23:59:59.900 Float[1:a] summon reached — source=Finder",
+            "00:00:00.100 Float[2:a] overlay shown — source=Finder",
+            "00:00:00.200 Float[1:a] overlay shown — source=Finder",
         ])
         self.assertAlmostEqual(result.sources["Finder"][0], 300.0)
         self.assertEqual(result.unpaired, 1)

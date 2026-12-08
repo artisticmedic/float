@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds and signs the release DMG: .build/distribution/Flotilla-VERSION-arm64.dmg
+# Builds and signs the release DMG: .build/distribution/Float-VERSION-arm64.dmg
 #
-# Volume title: "Drag Flotilla to Applications"
-# Layout: Flotilla.app on the left (115, 100), Applications symlink on the right (345, 100).
+# Volume title: "Drag Float to Applications"
+# Layout: Float.app on the left (115, 100), Applications symlink on the right (345, 100).
 #
 # Resources/InstallerLayout becomes the image's .DS_Store. Finder keys icon positions by
-# exact filename, so it must name "Flotilla.app" (see docs/distribution.md).
+# exact filename, so it must name "Float.app" (see docs/distribution.md).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -18,15 +18,15 @@ if [ ! -f "$layout" ]; then
   exit 1
 fi
 
-# A layout made for another app's name would leave Flotilla.app unpositioned.
+# A layout made for another app's name would leave Float.app unpositioned.
 python3 - "$layout" <<'PY'
 import sys
 data = open(sys.argv[1], "rb").read()
-expected = "Flotilla.app".encode("utf-16-be")
+expected = "Float.app".encode("utf-16-be")
 apps = "Applications".encode("utf-16-be")
 if expected not in data or apps not in data:
     sys.stderr.write(
-        f"Resources/InstallerLayout does not contain UTF-16BE entries for both 'Flotilla.app' and 'Applications'.\n"
+        f"Resources/InstallerLayout does not contain UTF-16BE entries for both 'Float.app' and 'Applications'.\n"
     )
     sys.exit(1)
 PY
@@ -36,9 +36,9 @@ work=$(mktemp -d "$root/.build/dmg-work.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 mkdir -p "$work/image"
-app="$work/image/Flotilla.app"
+app="$work/image/Float.app"
 
-FLOTILLA_APP="$app" "$root/scripts/build-release.sh"
+FLOAT_APP="$app" "$root/scripts/build-release.sh"
 
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
 if [ -z "$version" ]; then
@@ -52,7 +52,7 @@ if [ -z "$identity" ]; then
   exit 1
 fi
 
-name="Flotilla-$version-arm64.dmg"
+name="Float-$version-arm64.dmg"
 if [ -e "$dest/$name" ]; then
   echo "Move the existing $dest/$name aside before building another candidate." >&2
   exit 1
@@ -65,7 +65,7 @@ hdiutil create \
   -quiet \
   -format UDZO \
   -fs HFS+ \
-  -volname 'Drag Flotilla to Applications' \
+  -volname 'Drag Float to Applications' \
   -srcfolder "$work/image" \
   "$work/$name"
 

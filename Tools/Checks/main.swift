@@ -79,7 +79,7 @@ _ = focusSession.present(focusRequest)
 check(!focusSession.dismissIfFocusLost(focusRequest, event: .appResigned, isKey: true, applicationHasKeyWindow: false, activatedPid: nil) && focusSession.id == focusRequest,
       "a deferred application check is ignored after panel key focus returns")
 check(!focusSession.dismissIfFocusLost(focusRequest, event: .appResigned, isKey: false, applicationHasKeyWindow: true, activatedPid: nil) && focusSession.id == focusRequest,
-      "moving focus to a Flotilla window preserves the editor")
+      "moving focus to a Float window preserves the editor")
 check(focusSession.dismissIfFocusLost(focusRequest, event: .workspaceActivated, isKey: true, applicationHasKeyWindow: true, activatedPid: 99) && focusSession.id == nil,
       "another app's activation dismisses before the panel resigns key")
 let newerFocusRequest = focusSession.begin()
@@ -179,7 +179,7 @@ check(!drafts.isModal && drafts.draftLabel.isEmpty, "a second Esc cancels the re
 
 check(Subprocess.run("/usr/bin/printf", ["hello"]) == "hello", "stdout captured")
 check(Subprocess.run("/usr/bin/false", []) == nil, "nonzero exit is rejected")
-check(Subprocess.run("/does-not-exist/flotilla-check", []) == nil, "launch failure is rejected")
+check(Subprocess.run("/does-not-exist/float-check", []) == nil, "launch failure is rejected")
 check(Subprocess.run(executable, ["--large-output"]) == String(repeating: "x", count: 262_144), "output larger than a pipe buffer drains")
 for fixture in ["--closed-stdout", "--ignore-term", "--inherited-stdout"] {
     let pidPath = executable + fixture + ".pid"
@@ -293,7 +293,7 @@ let laneSnapshot = """
  ]}
 """
 let laneSessions = """
-{"sessions": [{"sessionId": "s-1", "title": "Update Flotilla"}, {"sessionId": "s-2", "title": "ignored"},
+{"sessions": [{"sessionId": "s-1", "title": "Update Float"}, {"sessionId": "s-2", "title": "ignored"},
               {"sessionId": "s-9", "title": "headless"}, {"sessionId": "s-4", "title": "  "}]}
 """
 let cmuxLanes = CmuxLanes(snapshot: Data(laneSnapshot.utf8), sessions: Data(laneSessions.utf8))
@@ -302,7 +302,7 @@ check(cmuxLanes?.terminals["term_1"] == .init(id: "tab_term", label: "✳ f bran
 check(cmuxLanes?.terminals["term_2"]?.label == "web :3400", "a named terminal tab keeps its name over the title")
 check(cmuxLanes?.terminals["term_orphan"] == .init(id: "term_orphan", label: "left running", workspace: nil),
       "a terminal with no tab is still a lane")
-check(cmuxLanes?.chats["s-1"] == .init(id: "tab_chat", label: "Update Flotilla", workspace: "billing", labelNeedsSessionTitle: true),
+check(cmuxLanes?.chats["s-1"] == .init(id: "tab_chat", label: "Update Float", workspace: "billing", labelNeedsSessionTitle: true),
       "a chat lane takes its session title when the tab has no name")
 check(cmuxLanes?.chats["s-2"]?.label == "D26 lane", "a named chat tab keeps its name over the session title")
 check(cmuxLanes?.chats["s-3"] == .init(id: "tab_odd", label: nil, workspace: nil, labelNeedsSessionTitle: true),
@@ -427,17 +427,133 @@ check(rexCache.lanes[41]?.surface == "Avatar migration", "a lane whose terminal 
 
 let labelWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
                                title: "localhost:3200", frame: .zero, isMinimized: false, slotIndex: 0)
-let liveLane = lane("Update Flotilla", port: nil)
+let liveLane = lane("Update Float", port: nil)
 let agentEntry = RegistryEntry(worktree: nil, ticket: nil, label: "agent browser", pid: 1, agent: true)
 let humanEntry = RegistryEntry(worktree: nil, ticket: "APP-99", label: "APP-99 · dashboard", pid: 1)
-check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: liveLane) == "Update Flotilla",
+check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: liveLane) == "Update Float",
       "a live lane outranks the label an agent wrote at launch")
 check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: nil) == "agent browser",
       "an agent entry still labels a browser no lane claims")
 check(LabelResolver.resolve(window: labelWindow, entry: humanEntry, lane: liveLane) == "APP-99 · dashboard",
       "a hand-written registry label still outranks the lane")
+let suffixedWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                  title: "Pricing — Acme - Google Chrome for Testing", browserName: "Google Chrome for Testing",
+                                  frame: .zero, isMinimized: false, slotIndex: 0)
+let profileWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                 title: "Inbox (14) - Mail - Google Chrome - Work", browserName: "Google Chrome",
+                                 frame: .zero, isMinimized: false, slotIndex: 0)
+let personalProfileWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                         title: "Inbox (14) - Mail - Google Chrome - Personal", browserName: "Google Chrome",
+                                         frame: .zero, isMinimized: false, slotIndex: 0)
+let incognitoWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                   title: "Inbox - Google Chrome (Incognito)", browserName: "Google Chrome",
+                                   frame: .zero, isMinimized: false, slotIndex: 0)
+let guestWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                               title: "Docs - Google Chrome (Guest)", browserName: "Google Chrome",
+                               frame: .zero, isMinimized: false, slotIndex: 0)
+let bareIncognitoWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                       title: "Google Chrome (Incognito)", browserName: "Google Chrome",
+                                       frame: .zero, isMinimized: false, slotIndex: 0)
+let crossChannelWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                      title: "Guide - Google Chrome for Testing - Install - Google Chrome - Work",
+                                      browserName: "Google Chrome", frame: .zero, isMinimized: false, slotIndex: 0)
+let bareBrowserWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                     title: "Google Chrome", browserName: "Google Chrome",
+                                     frame: .zero, isMinimized: false, slotIndex: 0)
+let untitledWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                  title: "", browserName: "Google Chrome",
+                                  frame: .zero, isMinimized: false, slotIndex: 0)
+check(LabelResolver.resolve(window: suffixedWindow, entry: nil, lane: nil) == "Pricing — Acme",
+      "LabelResolver strips the Chrome browser suffix when falling back to window title")
+check(LabelResolver.resolve(window: profileWindow, entry: nil, lane: nil) == "Inbox (14) - Mail · Work",
+      "LabelResolver preserves profile as a header discriminator")
+check(LabelResolver.resolve(window: personalProfileWindow, entry: nil, lane: nil) == "Inbox (14) - Mail · Personal",
+      "LabelResolver keeps profiles distinct for matching page titles")
+check(LabelResolver.resolve(window: incognitoWindow, entry: nil, lane: nil) == "Inbox · Incognito",
+      "LabelResolver strips Chrome branding while preserving Incognito mode")
+check(LabelResolver.resolve(window: guestWindow, entry: nil, lane: nil) == "Docs · Guest",
+      "LabelResolver strips Chrome branding while preserving Guest mode")
+check(LabelResolver.resolve(window: bareIncognitoWindow, entry: nil, lane: nil) == "untitled · Incognito",
+      "LabelResolver preserves mode on bare Incognito window titles")
+check(LabelResolver.resolve(window: crossChannelWindow, entry: nil, lane: nil) == "Guide - Google Chrome for Testing - Install · Work",
+      "LabelResolver strips only the owning Chrome channel in fallback headers")
+check(LabelResolver.resolve(window: bareBrowserWindow, entry: nil, lane: nil) == "untitled",
+      "LabelResolver falls through to untitled when window title is only the browser name")
+check(LabelResolver.resolve(window: untitledWindow, entry: nil, lane: nil) == "untitled",
+      "LabelResolver falls through to untitled when window title is empty")
 let decodedAgent = try? JSONDecoder().decode([RegistryEntry].self, from: Data(#"[{"label": "x", "pid": 4, "agent": true}, {"pid": 5}]"#.utf8))
 check(decodedAgent?.first?.agent == true && decodedAgent?.last?.agent == nil, "registry entries decode the agent flag when present")
+
+check(ChromeWindow.parseCardText(title: "Pricing — Acme - Google Chrome", browserName: "Google Chrome", fallbackLabel: "pricing")
+      == .init(primary: "Pricing — Acme", secondary: nil, isFallback: false),
+      "card text strips the trailing Chrome browser name")
+check(ChromeWindow.parseCardText(title: "Pricing — Acme - Google Chrome for Testing", browserName: "Google Chrome for Testing", fallbackLabel: "pricing")
+      == .init(primary: "Pricing — Acme", secondary: nil, isFallback: false),
+      "card text strips Chrome for Testing before Google Chrome")
+check(ChromeWindow.parseCardText(title: "Inbox (14) - Gmail - Google Chrome - Work", browserName: "Google Chrome", fallbackLabel: "mail")
+      == .init(primary: "Inbox (14) - Gmail", secondary: "Work", isFallback: false),
+      "card text splits multi-profile Chrome titles into page title and profile")
+check(ChromeWindow.parseCardText(title: "Google Chrome - Download - Google Chrome", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome - Download", secondary: nil, isFallback: false),
+      "card text only strips the trailing browser suffix")
+check(ChromeWindow.parseCardText(title: "localhost:3200", browserName: "Google Chrome for Testing", fallbackLabel: "dev")
+      == .init(primary: "localhost:3200", secondary: nil, isFallback: false),
+      "card text preserves titles without a browser suffix")
+check(ChromeWindow.parseCardText(title: "", browserName: "Google Chrome Canary", fallbackLabel: "dev")
+      == .init(primary: "Google Chrome Canary", secondary: nil, isFallback: true),
+      "empty window title falls back to browser name")
+check(ChromeWindow.parseCardText(title: "   ", browserName: "", fallbackLabel: "pricing page copy")
+      == .init(primary: "pricing page copy", secondary: nil, isFallback: true),
+      "empty title and browser name fall back to the card label")
+check(ChromeWindow.parseCardText(title: "Google Chrome", browserName: "Google Chrome", fallbackLabel: "dev")
+      == .init(primary: "Google Chrome", secondary: nil, isFallback: true),
+      "bare browser title is treated as fallback text")
+check(ChromeWindow.parseCardText(title: " - Google Chrome - Work", browserName: "Google Chrome", fallbackLabel: "dev")
+      == .init(primary: "Work", secondary: nil, isFallback: true),
+      "empty page title with profile falls back to the profile name")
+check(ChromeWindow.parseCardText(title: "Guide - Google Chrome for Testing - Install - Google Chrome - Work",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Guide - Google Chrome for Testing - Install", secondary: "Work", isFallback: false),
+      "card text matches the owning Chrome channel instead of another channel inside the page title")
+check(ChromeWindow.parseCardText(title: "Guide - Google Chrome for Testing - Install - Google Chrome - Work",
+                                 browserName: "", fallbackLabel: "")
+      == .init(primary: "Guide - Google Chrome for Testing - Install", secondary: "Work", isFallback: false),
+      "card text with unknown browserName chooses the rightmost channel match")
+check(ChromeWindow.parseCardText(title: "Guide - Google Chrome for Testing - Install",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Guide - Google Chrome for Testing - Install", secondary: nil, isFallback: false),
+      "card text ignores other Chrome channels inside the title when the owner suffix is absent")
+check(ChromeWindow.parseCardText(title: "Compare - Google Chrome - Edge - Firefox",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Compare - Google Chrome - Edge - Firefox", secondary: nil, isFallback: false),
+      "card text keeps original title when a trailing segment after the brand looks ambiguous")
+check(ChromeWindow.parseCardText(title: "Page - Google Chrome - Google Chrome for Testing",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Page - Google Chrome - Google Chrome for Testing", secondary: nil, isFallback: false),
+      "card text does not treat another Chrome brand name as a profile")
+check(ChromeWindow.parseCardText(title: "Linear", browserName: "Linear", fallbackLabel: "")
+      == .init(primary: "Linear", secondary: nil, isFallback: false),
+      "card text keeps a PWA's own app title instead of treating it as a Chrome fallback")
+check(ChromeWindow.parseCardText(title: "Inbox - Google Chrome (Incognito)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Inbox", secondary: "Incognito", isFallback: false),
+      "card text strips browser branding and preserves Incognito mode")
+check(ChromeWindow.parseCardText(title: "Pricing — Acme - Google Chrome for Testing (Incognito)",
+                                 browserName: "Google Chrome for Testing", fallbackLabel: "")
+      == .init(primary: "Pricing — Acme", secondary: "Incognito", isFallback: false),
+      "card text strips Chrome for Testing branding and preserves Incognito mode")
+check(ChromeWindow.parseCardText(title: "Docs - Google Chrome (Guest)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Docs", secondary: "Guest", isFallback: false),
+      "card text strips browser branding and preserves Guest mode")
+check(ChromeWindow.parseCardText(title: "Google Chrome (Incognito)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome", secondary: "Incognito", isFallback: true),
+      "bare Incognito browser title is treated as fallback with mode preserved")
+check(ChromeWindow.parseCardText(title: " - Google Chrome (Guest)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome", secondary: "Guest", isFallback: true),
+      "empty page title with Guest mode falls back to browser name with mode preserved")
+check(ChromeWindow.parseCardText(title: "Google Chrome (Incognito) - Tips - Google Chrome",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome (Incognito) - Tips", secondary: nil, isFallback: false),
+      "card text strips only the terminal browser suffix when Incognito appears in the page title")
 
 func procargs(_ argv: [String], env: [String]) -> ArraySlice<UInt8> {
     var argc = Int32(argv.count)
