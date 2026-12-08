@@ -80,16 +80,15 @@ final class PermissionModel: ObservableObject {
     }
 
     /// Asks for Screen Recording without opening System Settings, so a system prompt isn't
-    /// buried under it. The UI offers Settings once the request has finished.
+    /// buried under it. Settings stays one click away in the UI the whole time.
     @MainActor
     func requestScreenRecording() {
         guard !screenRecordingGranted, screenRecordingRequest != .asking else { return }
         screenRecordingRequest = .asking
         log.info("requesting screen recording")
         Task { @MainActor in
-            if let error = await ScreenRecordingPermission.request() {
-                log.info("screen recording request: ScreenCaptureKit returned \(error.domain, privacy: .public) \(error.code, privacy: .public)")
-            }
+            let outcome = await ScreenRecordingPermission.request()
+            log.info("screen recording request: \(outcome, privacy: .public)")
             refresh()
             screenRecordingRequest = .asked
         }

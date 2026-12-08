@@ -4,6 +4,7 @@ import os.log
 enum Relaunch {
     /// Quits and opens the bundle again once this process has exited, so a new Screen
     /// Recording grant reaches the app.
+    @MainActor
     static func now() {
         let pid = ProcessInfo.processInfo.processIdentifier
         let task = Process()

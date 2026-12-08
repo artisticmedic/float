@@ -144,20 +144,19 @@ private struct FleetMenu: View {
         }
 
         if !permission.screenRecordingGranted {
-            Text("Without Screen Recording, the cards are text only.")
+            Text("Without Screen Recording, Flotilla can't take new pictures of windows.")
+            Button("Turn On Screen Recording…") {
+                permission.requestScreenRecording()
+            }
+            .disabled(permission.screenRecordingRequest == .asking)
+            Button("Open \(PrivacyPaneName.screenRecording) Settings…") {
+                permission.openScreenRecordingSettings()
+            }
             if permission.screenRecordingRequest == .asked {
-                Button("Open \(PrivacyPaneName.screenRecording) Settings…") {
-                    permission.openScreenRecordingSettings()
-                }
                 Button("Relaunch Flotilla") {
                     Relaunch.now()
                 }
                 Text("Switch Flotilla on there (add it with + if it’s missing), then relaunch.")
-            } else {
-                Button("Turn On Screen Recording…") {
-                    permission.requestScreenRecording()
-                }
-                .disabled(permission.screenRecordingRequest == .asking)
             }
             Divider()
         }

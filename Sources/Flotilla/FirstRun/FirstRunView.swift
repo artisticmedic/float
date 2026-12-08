@@ -192,9 +192,8 @@ private struct PermissionRow: View {
                     .accessibilityLabel("Turn On \(kind.title)")
             }
         case .asking:
-            ProgressView()
-                .controlSize(.small)
-                .accessibilityLabel("Asking for \(kind.title)")
+            Button("Open Settings", action: openSettings)
+                .accessibilityLabel("Open \(PrivacyPaneName.screenRecording) Settings")
         case .on:
             Label {
                 Text("On")

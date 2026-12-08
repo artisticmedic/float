@@ -15,15 +15,15 @@ enum ScreenRecordingPermission {
     /// Asks macOS to add Flotilla to the Screen & System Audio Recording list and, the first
     /// time, to show its prompt. On macOS 27.2 `CGRequestScreenCaptureAccess` alone left
     /// Flotilla out of the list, so a ScreenCaptureKit request follows it. Call this only from
-    /// a click: ScreenCaptureKit can show the system prompt. Returns ScreenCaptureKit's error,
-    /// if any, for the log.
-    static func request() async -> NSError? {
-        if CGRequestScreenCaptureAccess() { return nil }
+    /// a click: ScreenCaptureKit can show the system prompt. Returns what happened, for the log.
+    static func request() async -> String {
+        if CGRequestScreenCaptureAccess() { return "Core Graphics reports access" }
         do {
-            _ = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            return nil
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            return "Core Graphics refused; ScreenCaptureKit listed \(content.windows.count) windows"
         } catch {
-            return error as NSError
+            let failure = error as NSError
+            return "Core Graphics refused; ScreenCaptureKit returned \(failure.domain) \(failure.code)"
         }
     }
 }
