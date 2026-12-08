@@ -7,12 +7,13 @@ import SwiftUI
 // real one. Preferences ignore that variable, so the stores get an in-memory `UserDefaults`.
 //
 //   snapshot <out.png> <scenario> [assets dir]
-//   scenarios: four (four lanes), nine (3x3 layout check), rename (card 1 editing), empty (no windows)
+//   scenarios: four (four lanes), nine (3x3 layout check), rename (card 1 editing), empty (no windows),
+//              text-only (3x3 with no thumbnails)
 // Lanes whose image is missing from the assets folder get a drawn stand-in page.
 
 let arguments = CommandLine.arguments
 guard arguments.count == 3 || arguments.count == 4 else {
-    FileHandle.standardError.write(Data("usage: snapshot <out.png> <four|nine|rename|empty> [assets dir]\n".utf8))
+    FileHandle.standardError.write(Data("usage: snapshot <out.png> <four|nine|rename|empty|text-only> [assets dir]\n".utf8))
     exit(2)
 }
 let output = URL(fileURLWithPath: arguments[1])
@@ -54,6 +55,10 @@ struct Lane {
     let name: String
     let port: Int?
     let image: String?
+    var title: String? = nil
+    var browserName: String = "Google Chrome for Testing"
+    var hasTerminalLane: Bool = true
+    var isMinimized: Bool = false
 }
 
 let fourLanes = [
@@ -69,8 +74,32 @@ let layoutLanes = fourLanes + [
     Lane(name: "build setup", port: nil, image: "lane8.jpg"),
     Lane(name: "release checklist", port: nil, image: "lane9.jpg"),
 ]
+let textOnlyLanes = [
+    Lane(name: "a/b title testing", port: 3100, image: nil,
+         title: "Experiment Results · Homepage Headline Test — Acme - Google Chrome for Testing"),
+    Lane(name: "pricing page copy", port: 3010, image: nil,
+         title: "Pricing — Acme - Google Chrome for Testing"),
+    Lane(name: "sidebar error notifications", port: 3020, image: nil,
+         title: "Pull Request #412: Surface transient background sync failures in the sidebar banner without blocking inline editing or navigation · acme/web-app - Google Chrome for Testing"),
+    Lane(name: "", port: nil, image: nil,
+         title: "Inbox (14) - alex@acme.example - Mail - Google Chrome - Work",
+         browserName: "Google Chrome", hasTerminalLane: false),
+    Lane(name: "sign-in, second window", port: nil, image: nil,
+         title: "Reset Password — Acme - Google Chrome for Testing",
+         isMinimized: true),
+    Lane(name: "docs search", port: nil, image: nil,
+         title: "Full-Text Indexing & Query Ranking — Developer Docs - Google Chrome for Testing"),
+    Lane(name: "agent browser", port: nil, image: nil,
+         title: "", browserName: "Google Chrome for Testing"),
+    Lane(name: "", port: nil, image: nil,
+         title: "", browserName: "Google Chrome", hasTerminalLane: false),
+    Lane(name: "APP-123 · release checklist", port: nil, image: nil,
+         title: "Release v1.2.0 Checklist · acme/flotilla - Google Chrome - Personal",
+         browserName: "Google Chrome"),
+]
 let lanes = switch scenario {
 case "nine": layoutLanes
+case "text-only": textOnlyLanes
 case "empty": [Lane]()
 default: fourLanes
 }
@@ -78,13 +107,19 @@ default: fourLanes
 let element = AXUIElementCreateApplication(getpid())
 let windows: [ChromeWindow] = lanes.enumerated().map { index, lane in
     let pid = pid_t(90_000 + index)
-    return ChromeWindow(
+    let title = lane.title ?? "\(lane.name) - \(lane.browserName)"
+    let laneInfo = lane.hasTerminalLane
+        ? LaneInfo(surface: lane.name, workspace: "", ports: lane.port.map { [$0] } ?? [])
+        : nil
+    var window = ChromeWindow(
         pid: pid, appElement: element, axWindow: element,
-        title: "\(lane.name) - Google Chrome for Testing", label: lane.name,
-        frame: CGRect(x: 0, y: 0, width: 1728, height: 1084), isMinimized: false, slotIndex: index,
+        title: title, browserName: lane.browserName,
+        frame: CGRect(x: 0, y: 0, width: 1728, height: 1084), isMinimized: lane.isMinimized, slotIndex: index,
         identityKey: "pid:\(pid)", slotKey: "pid:\(pid)",
-        lane: LaneInfo(surface: lane.name, workspace: "", ports: lane.port.map { [$0] } ?? [])
+        lane: laneInfo
     )
+    window.label = LabelResolver.resolve(window: window, entry: nil, lane: laneInfo)
+    return window
 }
 
 /// Keeps the stores' reads and writes in memory; nothing reaches cfprefsd or disk.
@@ -109,7 +144,7 @@ for (window, lane) in zip(windows, lanes) {
         store.resolveUncapturable(window.id, pid: window.pid)
     }
 }
-if scenario == "nine" {
+if scenario == "nine" || scenario == "text-only" {
     let review = labelStore.create(name: "Review", colorIndex: 2)
     let blocked = labelStore.create(name: "Blocked", colorIndex: 1)
     metaStore.setStatus(review.id, for: windows[5].identityKey)
