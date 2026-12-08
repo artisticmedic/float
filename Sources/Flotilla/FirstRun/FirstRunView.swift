@@ -118,7 +118,8 @@ private struct ChecklistPage: View {
             )
 
             HStack(spacing: 10) {
-                Image(systemName: MenuBarIcon.systemName)
+                Image(nsImage: FleetMark.image())
+                    .renderingMode(.template)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Text("Flotilla lives in your menu bar.")

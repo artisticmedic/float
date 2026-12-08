@@ -217,10 +217,6 @@ private struct FleetMenu: View {
     }
 }
 
-enum MenuBarIcon {
-    static let systemName = "square.grid.3x3"
-}
-
 /// Menu-bar-only (`LSUIElement`) entry point. Provides the permission affordance
 /// (when untrusted) plus Show Fleet / Reload / Quit.
 @main
@@ -228,12 +224,14 @@ struct FlotillaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("Flotilla", systemImage: MenuBarIcon.systemName) {
+        MenuBarExtra {
             FleetMenu(
                 coordinator: appDelegate.coordinator,
                 permission: appDelegate.permission,
                 hotKeys: appDelegate.hotKeySettings
             )
+        } label: {
+            Image(nsImage: FleetMark.image())
         }
 
         Settings {
