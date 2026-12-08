@@ -18,10 +18,10 @@ brew install --cask artisticmedic/tap/flotilla
 
 ## Permissions
 
-Flotilla asks for two macOS permissions from its menu bar icon:
+Flotilla asks for two macOS permissions. While Accessibility is off, a setup window opens at launch with both; the same items are in the menu bar menu:
 
 - **Accessibility** (**Grant Accessibility…**) lets Flotilla list your Chrome windows and bring the one you pick to the front. Grant it in System Settings; Flotilla picks it up without a relaunch.
-- **Screen Recording** (**Grant Screen Recording…**) is optional. It lets Flotilla show window thumbnails in the grid. Without it, tiles show placeholders and switching still works. Grant it in System Settings, then relaunch Flotilla.
+- **Screen Recording** (**Grant Screen Recording…**) is optional. It lets Flotilla show window thumbnails in the grid. Without it, the cards in the grid have no pictures and switching still works. Grant it in System Settings, then relaunch Flotilla.
 
 ## Shortcuts and URLs
 

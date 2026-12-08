@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let coordinator: AppCoordinator
     let permission = PermissionModel()
     let hotKeySettings = HotKeySettings()
+    @MainActor private lazy var firstRun = FirstRunController(permission: permission, hotKeys: hotKeySettings)
 
     /// Native global commands, configured from persisted user preferences.
     private lazy var showFleetHotKey = GlobalHotKey(
@@ -46,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             let source = NSWorkspace.shared.frontmostApplication
             self.log.info("show-fleet command — source=\(source?.bundleIdentifier ?? "nil", privacy: .public)")
+            MainActor.assumeIsolated { self.firstRun.shortcutFired() }
             self.coordinator.toggle(source: source)
         }
         recentChromeHotKey.onFire = { [weak self] in
@@ -75,6 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // while frontmost, so there is no way to rebuild the grid on demand.
         let thumbnailStore = coordinator.overlayController.thumbnailStore
         Task { await thumbnailStore.loadFromDisk() }
+
+        firstRun.showIfNeeded()
 
         #if DEBUG
         // One-shot proof of the fixed-slot invariants (reuse / lowest-free / gap-gc /
@@ -213,6 +217,10 @@ private struct FleetMenu: View {
     }
 }
 
+enum MenuBarIcon {
+    static let systemName = "square.grid.3x3"
+}
+
 /// Menu-bar-only (`LSUIElement`) entry point. Provides the permission affordance
 /// (when untrusted) plus Show Fleet / Reload / Quit.
 @main
@@ -220,7 +228,7 @@ struct FlotillaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        MenuBarExtra("Flotilla", systemImage: "square.grid.3x3") {
+        MenuBarExtra("Flotilla", systemImage: MenuBarIcon.systemName) {
             FleetMenu(
                 coordinator: appDelegate.coordinator,
                 permission: appDelegate.permission,

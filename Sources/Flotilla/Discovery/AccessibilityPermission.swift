@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Combine
 import Foundation
@@ -20,10 +21,9 @@ enum AccessibilityPermission {
         AXIsProcessTrusted()
     }
 
-    /// Prompting check. Passing `kAXTrustedCheckOptionPrompt = true` makes the
-    /// system open System Settings → Privacy & Security → Accessibility and add
-    /// Flotilla to the list. Granting there typically requires a relaunch to take
-    /// effect, so the UI must guide "grant then relaunch" and re-check afterward.
+    /// Prompting check. Passing `kAXTrustedCheckOptionPrompt = true` adds Flotilla to
+    /// System Settings → Privacy & Security → Accessibility. On macOS 27.2 it shows no
+    /// prompt and opens nothing, so `PermissionModel` opens the pane itself.
     ///
     /// Returns the current trust state at call time (usually `false` on first run,
     /// because the toggle happens after this returns).
@@ -82,6 +82,7 @@ final class PermissionModel: ObservableObject {
     func requestTrust() {
         log.info("requesting accessibility trust (opens System Settings)")
         AccessibilityPermission.requestTrust()
+        Self.openPrivacyPane("Privacy_Accessibility")
         // Re-check immediately; the user usually toggles the switch a moment later,
         // at which point `refresh()` on the next activation picks it up.
         refresh()
@@ -95,6 +96,12 @@ final class PermissionModel: ObservableObject {
     func requestScreenRecording() {
         log.info("requesting screen recording grant (opens System Settings; takes effect after relaunch)")
         ScreenRecordingPermission.request()
+        Self.openPrivacyPane("Privacy_ScreenCapture")
         refresh()
+    }
+
+    private static func openPrivacyPane(_ anchor: String) {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") else { return }
+        NSWorkspace.shared.open(url)
     }
 }
