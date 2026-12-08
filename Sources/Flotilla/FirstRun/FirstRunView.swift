@@ -4,7 +4,8 @@ import SwiftUI
 
 struct FirstRunActions {
     let openAccessibility: () -> Void
-    let openScreenRecording: () -> Void
+    let requestScreenRecording: () -> Void
+    let openScreenRecordingSettings: () -> Void
     let relaunch: () -> Void
     let close: () -> Void
 }
@@ -25,7 +26,6 @@ struct FirstRunView: View {
             case .checklist:
                 ChecklistPage(
                     permission: permission,
-                    screenRecordingRequested: model.screenRecordingRequested,
                     actions: actions,
                     next: { model.page = .tryIt }
                 )
@@ -63,17 +63,20 @@ private enum PermissionKind {
     }
 }
 
-private enum RowState { case off, on, relaunch }
+private enum RowState { case off, asking, on, asked }
 
 private struct ChecklistPage: View {
     @ObservedObject var permission: PermissionModel
-    let screenRecordingRequested: Bool
     let actions: FirstRunActions
     let next: () -> Void
 
     private var screenRecordingState: RowState {
         if permission.screenRecordingGranted { return .on }
-        return screenRecordingRequested ? .relaunch : .off
+        switch permission.screenRecordingRequest {
+        case .notAsked: return .off
+        case .asking: return .asking
+        case .asked: return .asked
+        }
     }
 
     var body: some View {
@@ -104,7 +107,8 @@ private struct ChecklistPage: View {
                 PermissionRow(
                     kind: .screenRecording,
                     state: screenRecordingState,
-                    open: actions.openScreenRecording,
+                    open: actions.requestScreenRecording,
+                    openSettings: actions.openScreenRecordingSettings,
                     relaunch: actions.relaunch
                 )
             }
@@ -144,6 +148,7 @@ private struct PermissionRow: View {
     let kind: PermissionKind
     let state: RowState
     let open: () -> Void
+    var openSettings: () -> Void = {}
     var relaunch: () -> Void = {}
 
     var body: some View {
@@ -164,7 +169,7 @@ private struct PermissionRow: View {
                         .padding(.vertical, 1)
                         .background(Capsule().fill(Color.primary.opacity(0.07)))
                 }
-                Text(state == .relaunch ? "Switched it on? Flotilla sees it after a relaunch." : kind.why)
+                Text(state == .asked ? "Switch Flotilla on there (add it with + if it’s missing), then relaunch." : kind.why)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -179,8 +184,17 @@ private struct PermissionRow: View {
     @ViewBuilder private var trailing: some View {
         switch state {
         case .off:
-            Button("Open Settings", action: open)
-                .accessibilityLabel("Open \(kind.title) Settings")
+            if kind == .accessibility {
+                Button("Open Settings", action: open)
+                    .accessibilityLabel("Open \(kind.title) Settings")
+            } else {
+                Button("Turn On", action: open)
+                    .accessibilityLabel("Turn On \(kind.title)")
+            }
+        case .asking:
+            ProgressView()
+                .controlSize(.small)
+                .accessibilityLabel("Asking for \(kind.title)")
         case .on:
             Label {
                 Text("On")
@@ -189,9 +203,13 @@ private struct PermissionRow: View {
             }
             .font(.system(size: 13, weight: .medium))
             .accessibilityLabel("\(kind.title) is on")
-        case .relaunch:
-            Button("Relaunch", action: relaunch)
-                .accessibilityLabel("Relaunch Flotilla")
+        case .asked:
+            VStack(alignment: .trailing, spacing: 6) {
+                Button("Open Settings", action: openSettings)
+                    .accessibilityLabel("Open \(PrivacyPaneName.screenRecording) Settings")
+                Button("Relaunch", action: relaunch)
+                    .accessibilityLabel("Relaunch Flotilla")
+            }
         }
     }
 }

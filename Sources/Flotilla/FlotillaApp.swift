@@ -143,17 +143,22 @@ private struct FleetMenu: View {
             Divider()
         }
 
-        // Independent of the Accessibility block above so each affordance appears /
-        // disappears on its own grant. Screen Recording only gates thumbnails: with
-        // it denied, discovery + labels + raise still work and every cell falls back
-        // to the placeholder. Unlike Accessibility, the grant takes effect
-        // only after a relaunch — hence the explicit relaunch guidance.
         if !permission.screenRecordingGranted {
-            Text("Screen Recording not granted — cells show placeholders, raise still works.")
-            Button("Grant Screen Recording…") {
-                permission.requestScreenRecording()
+            Text("Without Screen Recording, the cards are text only.")
+            if permission.screenRecordingRequest == .asked {
+                Button("Open \(PrivacyPaneName.screenRecording) Settings…") {
+                    permission.openScreenRecordingSettings()
+                }
+                Button("Relaunch Flotilla") {
+                    Relaunch.now()
+                }
+                Text("Switch Flotilla on there (add it with + if it’s missing), then relaunch.")
+            } else {
+                Button("Turn On Screen Recording…") {
+                    permission.requestScreenRecording()
+                }
+                .disabled(permission.screenRecordingRequest == .asking)
             }
-            Text("Grant in System Settings, then relaunch Flotilla.")
             Divider()
         }
 

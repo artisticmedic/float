@@ -24,6 +24,8 @@
 	<string>1</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Tim Gailey</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Flotilla shows a picture of each Chrome window in the grid.</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.developer-tools</string>
 	<!-- Matches the real deployment target (project.yml: macOS 26 — Liquid Glass). The old

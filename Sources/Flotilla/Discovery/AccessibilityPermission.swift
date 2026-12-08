@@ -35,26 +35,17 @@ enum AccessibilityPermission {
     }
 }
 
-/// Observable trust state for the menu bar UI — the single source of truth for
-/// **both** TCC grants Flotilla needs (Accessibility + Screen Recording).
-///
-/// There is exactly one `PermissionModel` (owned by `AppDelegate`, observed by
-/// `FleetMenu`); it publishes both grants so the menu can show each affordance
-/// independently. The `MenuBarExtra` menu content rebuilds whenever either
-/// `@Published` value changes, so the "Grant Accessibility…" / "Grant Screen
-/// Recording…" affordances appear/disappear in step with the real TCC state.
-/// `refresh()` is invoked on app activation (which, for an `LSUIElement` app, is
-/// what happens when the user clicks the menu-bar icon) and after the user returns
-/// from System Settings, so a freshly-granted state is recognized without a manual
-/// poll.
-///
-/// Note the asymmetry: an Accessibility grant is picked up live by `refresh()`,
-/// but a Screen Recording grant only takes effect after a **relaunch** (see
-/// `ScreenRecordingPermission.request()`), so `screenRecordingGranted` typically
-/// stays `false` until the next launch even after the user toggles it.
+/// Both grants, observed by the menu and the setup window. `refresh()` runs on every
+/// activation (clicking the menu-bar icon, coming back from System Settings). Accessibility
+/// shows up live; Screen Recording only after a relaunch.
 final class PermissionModel: ObservableObject {
+    enum ScreenRecordingRequest { case notAsked, asking, asked }
+
     @Published private(set) var isTrusted: Bool
     @Published private(set) var screenRecordingGranted: Bool
+    /// Once asked, the switch may already be on in System Settings, but this process can't
+    /// see it, so the UI offers Settings and a relaunch from then on.
+    @Published private(set) var screenRecordingRequest = ScreenRecordingRequest.notAsked
 
     private let log = Logger(subsystem: "com.timgailey.flotilla", category: "permission")
 
@@ -88,16 +79,24 @@ final class PermissionModel: ObservableObject {
         refresh()
     }
 
-    /// Open the System Settings Screen Recording pane and add Flotilla to the list.
-    ///
-    /// Mirrors `requestTrust()`, but note the grant will **not** apply until the app
-    /// is relaunched — the menu copy guides the user to relaunch, and `refresh()`
-    /// here only re-reads the (still-`false`) state for consistency.
+    /// Asks for Screen Recording without opening System Settings, so a system prompt isn't
+    /// buried under it. The UI offers Settings once the request has finished.
+    @MainActor
     func requestScreenRecording() {
-        log.info("requesting screen recording grant (opens System Settings; takes effect after relaunch)")
-        ScreenRecordingPermission.request()
+        guard !screenRecordingGranted, screenRecordingRequest != .asking else { return }
+        screenRecordingRequest = .asking
+        log.info("requesting screen recording")
+        Task { @MainActor in
+            if let error = await ScreenRecordingPermission.request() {
+                log.info("screen recording request: ScreenCaptureKit returned \(error.domain, privacy: .public) \(error.code, privacy: .public)")
+            }
+            refresh()
+            screenRecordingRequest = .asked
+        }
+    }
+
+    func openScreenRecordingSettings() {
         Self.openPrivacyPane("Privacy_ScreenCapture")
-        refresh()
     }
 
     private static func openPrivacyPane(_ anchor: String) {

@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import os.log
 import SwiftUI
 
 @MainActor
@@ -8,9 +7,6 @@ final class FirstRunModel: ObservableObject {
     enum Page { case checklist, tryIt }
 
     @Published var page: Page = .checklist
-    /// Set once Open Settings was clicked for Screen Recording. The running process can't see
-    /// that grant, so from then on the row offers a relaunch instead.
-    @Published var screenRecordingRequested = false
     @Published var shortcutWorked = false
 }
 
@@ -26,7 +22,6 @@ final class FirstRunController: NSObject, NSWindowDelegate {
     private var model = FirstRunModel()
     private var window: NSWindow?
     private var poll: Timer?
-    private let log = Logger(subsystem: "com.timgailey.flotilla", category: "first-run")
 
     init(permission: PermissionModel, hotKeys: HotKeySettings) {
         self.permission = permission
@@ -84,8 +79,9 @@ final class FirstRunController: NSObject, NSWindowDelegate {
             hotKeys: hotKeys,
             actions: FirstRunActions(
                 openAccessibility: { [weak self] in self?.permission.requestTrust() },
-                openScreenRecording: { [weak self] in self?.openScreenRecording() },
-                relaunch: { [weak self] in self?.relaunch() },
+                requestScreenRecording: { [weak self] in self?.permission.requestScreenRecording() },
+                openScreenRecordingSettings: { [weak self] in self?.permission.openScreenRecordingSettings() },
+                relaunch: { Relaunch.now() },
                 close: { [weak self] in self?.window?.performClose(nil) }
             )
         )
@@ -109,28 +105,5 @@ final class FirstRunController: NSObject, NSWindowDelegate {
         poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.permission.refresh() }
         }
-    }
-
-    private func openScreenRecording() {
-        permission.requestScreenRecording()
-        model.screenRecordingRequested = true
-    }
-
-    private func relaunch() {
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = [
-            "-c",
-            "while /bin/kill -0 \(pid) 2>/dev/null; do /bin/sleep 0.2; done; exec /usr/bin/open \"$0\"",
-            Bundle.main.bundlePath,
-        ]
-        do {
-            try task.run()
-        } catch {
-            log.error("relaunch failed: \(error.localizedDescription, privacy: .public)")
-            return
-        }
-        NSApp.terminate(nil)
     }
 }
