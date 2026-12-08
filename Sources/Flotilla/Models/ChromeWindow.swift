@@ -112,7 +112,7 @@ struct ChromeWindow: Identifiable {
         let isFallback: Bool
     }
 
-    // Longest first so "Google Chrome for Testing" is stripped before "Google Chrome".
+    // Longest first so "Google Chrome for Testing" matches before "Google Chrome" when browserName is empty.
     private static let browserTitleSuffixes = [
         "Google Chrome for Testing",
         "Google Chrome Canary",
@@ -121,6 +121,22 @@ struct ChromeWindow: Identifiable {
         "Google Chrome",
     ]
     private static let titleSeparators = [" - ", " – "]
+    private static let modeSuffixes: [(suffix: String, label: String)] = [
+        (" (Incognito)", "Incognito"),
+        (" (Guest)", "Guest"),
+    ]
+
+    private static func brandsToStrip(for browserName: String) -> [String] {
+        guard let owner = browserName.trimmedNonEmpty else {
+            return browserTitleSuffixes
+        }
+        // Only strip the owning Chrome channel; a PWA's localized name never matches a Chrome channel.
+        return browserTitleSuffixes.contains(owner) ? [owner] : []
+    }
+
+    private static func isAmbiguousProfileTail(_ profile: String) -> Bool {
+        titleSeparators.contains { profile.contains($0) } || browserTitleSuffixes.contains(profile)
+    }
 
     func cardText(fallbackLabel: String) -> CardText {
         Self.parseCardText(title: title, browserName: browserName, fallbackLabel: fallbackLabel)
@@ -132,43 +148,85 @@ struct ChromeWindow: Identifiable {
             return CardText(primary: fallback, secondary: nil, isFallback: true)
         }
 
-        if browserTitleSuffixes.contains(raw) || raw == browserName.trimmedNonEmpty {
-            return CardText(primary: raw, secondary: nil, isFallback: true)
+        let brands = brandsToStrip(for: browserName)
+        guard !brands.isEmpty else {
+            return CardText(primary: raw, secondary: nil, isFallback: false)
         }
 
-        for browser in browserTitleSuffixes {
+        for brand in brands {
+            if raw == brand {
+                return CardText(primary: brand, secondary: nil, isFallback: true)
+            }
+            for mode in modeSuffixes where raw == "\(brand)\(mode.suffix)" {
+                return CardText(primary: brand, secondary: mode.label, isFallback: true)
+            }
+        }
+
+        for brand in brands {
             for sep in titleSeparators {
-                let suffix = "\(sep)\(browser)"
+                let trimmedSep = sep.trimmingCharacters(in: .whitespaces)
+                for mode in modeSuffixes {
+                    let suffix = "\(sep)\(brand)\(mode.suffix)"
+                    if raw.hasSuffix(suffix) {
+                        let page = String(raw.dropLast(suffix.count)).trimmedNonEmpty
+                        return CardText(primary: page ?? brand, secondary: mode.label, isFallback: page == nil)
+                    }
+                    if raw == "\(trimmedSep) \(brand)\(mode.suffix)" {
+                        return CardText(primary: brand, secondary: mode.label, isFallback: true)
+                    }
+                }
+                let suffix = "\(sep)\(brand)"
                 if raw.hasSuffix(suffix) {
                     let page = String(raw.dropLast(suffix.count)).trimmedNonEmpty
-                    return CardText(primary: page ?? browser, secondary: nil, isFallback: page == nil)
+                    return CardText(primary: page ?? brand, secondary: nil, isFallback: page == nil)
                 }
-                let barePrefix = "\(sep.trimmingCharacters(in: .whitespaces)) \(browser)"
-                if raw == barePrefix {
-                    return CardText(primary: browser, secondary: nil, isFallback: true)
+                if raw == "\(trimmedSep) \(brand)" {
+                    return CardText(primary: brand, secondary: nil, isFallback: true)
                 }
             }
         }
 
-        for browser in browserTitleSuffixes {
+        // Pick the rightmost match across candidate brands so a channel named earlier in the page title cannot win.
+        var bestProfileMatch: (brand: String, range: Range<String.Index>)?
+        for brand in brands {
             for left in titleSeparators {
                 for right in titleSeparators {
-                    let marker = "\(left)\(browser)\(right)"
-                    if let range = raw.range(of: marker, options: .backwards) {
-                        let page = String(raw[..<range.lowerBound]).trimmedNonEmpty
-                        let profile = String(raw[range.upperBound...]).trimmedNonEmpty
-                        if let page {
-                            return CardText(primary: page, secondary: profile, isFallback: false)
+                    let marker = "\(left)\(brand)\(right)"
+                    guard let range = raw.range(of: marker, options: .backwards) else { continue }
+                    if let current = bestProfileMatch {
+                        if range.upperBound > current.range.upperBound
+                            || (range.upperBound == current.range.upperBound && brand.count > current.brand.count) {
+                            bestProfileMatch = (brand, range)
                         }
-                        if let profile {
-                            return CardText(primary: profile, secondary: nil, isFallback: true)
-                        }
-                        return CardText(primary: browser, secondary: nil, isFallback: true)
+                    } else {
+                        bestProfileMatch = (brand, range)
                     }
-                    let leadingMarker = "\(left.trimmingCharacters(in: .whitespaces)) \(browser)\(right)"
+                }
+            }
+        }
+        if let match = bestProfileMatch {
+            let page = String(raw[..<match.range.lowerBound]).trimmedNonEmpty
+            let profile = String(raw[match.range.upperBound...]).trimmedNonEmpty
+            if let profile, !isAmbiguousProfileTail(profile) {
+                if let page {
+                    return CardText(primary: page, secondary: profile, isFallback: false)
+                }
+                return CardText(primary: profile, secondary: nil, isFallback: true)
+            }
+            return CardText(primary: raw, secondary: nil, isFallback: false)
+        }
+
+        for brand in brands {
+            for left in titleSeparators {
+                let trimmedLeft = left.trimmingCharacters(in: .whitespaces)
+                for right in titleSeparators {
+                    let leadingMarker = "\(trimmedLeft) \(brand)\(right)"
                     if raw.hasPrefix(leadingMarker) {
                         let profile = String(raw.dropFirst(leadingMarker.count)).trimmedNonEmpty
-                        return CardText(primary: profile ?? browser, secondary: nil, isFallback: true)
+                        if let profile, !isAmbiguousProfileTail(profile) {
+                            return CardText(primary: profile, secondary: nil, isFallback: true)
+                        }
+                        return CardText(primary: raw, secondary: nil, isFallback: false)
                     }
                 }
             }

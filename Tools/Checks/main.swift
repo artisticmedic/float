@@ -442,6 +442,21 @@ let suffixedWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplicati
 let profileWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
                                  title: "Inbox (14) - Mail - Google Chrome - Work", browserName: "Google Chrome",
                                  frame: .zero, isMinimized: false, slotIndex: 0)
+let personalProfileWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                         title: "Inbox (14) - Mail - Google Chrome - Personal", browserName: "Google Chrome",
+                                         frame: .zero, isMinimized: false, slotIndex: 0)
+let incognitoWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                   title: "Inbox - Google Chrome (Incognito)", browserName: "Google Chrome",
+                                   frame: .zero, isMinimized: false, slotIndex: 0)
+let guestWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                               title: "Docs - Google Chrome (Guest)", browserName: "Google Chrome",
+                               frame: .zero, isMinimized: false, slotIndex: 0)
+let bareIncognitoWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                       title: "Google Chrome (Incognito)", browserName: "Google Chrome",
+                                       frame: .zero, isMinimized: false, slotIndex: 0)
+let crossChannelWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                      title: "Guide - Google Chrome for Testing - Install - Google Chrome - Work",
+                                      browserName: "Google Chrome", frame: .zero, isMinimized: false, slotIndex: 0)
 let bareBrowserWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
                                      title: "Google Chrome", browserName: "Google Chrome",
                                      frame: .zero, isMinimized: false, slotIndex: 0)
@@ -450,8 +465,18 @@ let untitledWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplicati
                                   frame: .zero, isMinimized: false, slotIndex: 0)
 check(LabelResolver.resolve(window: suffixedWindow, entry: nil, lane: nil) == "Pricing — Acme",
       "LabelResolver strips the Chrome browser suffix when falling back to window title")
-check(LabelResolver.resolve(window: profileWindow, entry: nil, lane: nil) == "Inbox (14) - Mail",
-      "LabelResolver strips the Chrome browser and profile suffix when falling back to window title")
+check(LabelResolver.resolve(window: profileWindow, entry: nil, lane: nil) == "Inbox (14) - Mail · Work",
+      "LabelResolver preserves profile as a header discriminator")
+check(LabelResolver.resolve(window: personalProfileWindow, entry: nil, lane: nil) == "Inbox (14) - Mail · Personal",
+      "LabelResolver keeps profiles distinct for matching page titles")
+check(LabelResolver.resolve(window: incognitoWindow, entry: nil, lane: nil) == "Inbox · Incognito",
+      "LabelResolver strips Chrome branding while preserving Incognito mode")
+check(LabelResolver.resolve(window: guestWindow, entry: nil, lane: nil) == "Docs · Guest",
+      "LabelResolver strips Chrome branding while preserving Guest mode")
+check(LabelResolver.resolve(window: bareIncognitoWindow, entry: nil, lane: nil) == "untitled · Incognito",
+      "LabelResolver preserves mode on bare Incognito window titles")
+check(LabelResolver.resolve(window: crossChannelWindow, entry: nil, lane: nil) == "Guide - Google Chrome for Testing - Install · Work",
+      "LabelResolver strips only the owning Chrome channel in fallback headers")
 check(LabelResolver.resolve(window: bareBrowserWindow, entry: nil, lane: nil) == "untitled",
       "LabelResolver falls through to untitled when window title is only the browser name")
 check(LabelResolver.resolve(window: untitledWindow, entry: nil, lane: nil) == "untitled",
@@ -486,6 +511,49 @@ check(ChromeWindow.parseCardText(title: "Google Chrome", browserName: "Google Ch
 check(ChromeWindow.parseCardText(title: " - Google Chrome - Work", browserName: "Google Chrome", fallbackLabel: "dev")
       == .init(primary: "Work", secondary: nil, isFallback: true),
       "empty page title with profile falls back to the profile name")
+check(ChromeWindow.parseCardText(title: "Guide - Google Chrome for Testing - Install - Google Chrome - Work",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Guide - Google Chrome for Testing - Install", secondary: "Work", isFallback: false),
+      "card text matches the owning Chrome channel instead of another channel inside the page title")
+check(ChromeWindow.parseCardText(title: "Guide - Google Chrome for Testing - Install - Google Chrome - Work",
+                                 browserName: "", fallbackLabel: "")
+      == .init(primary: "Guide - Google Chrome for Testing - Install", secondary: "Work", isFallback: false),
+      "card text with unknown browserName chooses the rightmost channel match")
+check(ChromeWindow.parseCardText(title: "Guide - Google Chrome for Testing - Install",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Guide - Google Chrome for Testing - Install", secondary: nil, isFallback: false),
+      "card text ignores other Chrome channels inside the title when the owner suffix is absent")
+check(ChromeWindow.parseCardText(title: "Compare - Google Chrome - Edge - Firefox",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Compare - Google Chrome - Edge - Firefox", secondary: nil, isFallback: false),
+      "card text keeps original title when a trailing segment after the brand looks ambiguous")
+check(ChromeWindow.parseCardText(title: "Page - Google Chrome - Google Chrome for Testing",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Page - Google Chrome - Google Chrome for Testing", secondary: nil, isFallback: false),
+      "card text does not treat another Chrome brand name as a profile")
+check(ChromeWindow.parseCardText(title: "Linear", browserName: "Linear", fallbackLabel: "")
+      == .init(primary: "Linear", secondary: nil, isFallback: false),
+      "card text keeps a PWA's own app title instead of treating it as a Chrome fallback")
+check(ChromeWindow.parseCardText(title: "Inbox - Google Chrome (Incognito)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Inbox", secondary: "Incognito", isFallback: false),
+      "card text strips browser branding and preserves Incognito mode")
+check(ChromeWindow.parseCardText(title: "Pricing — Acme - Google Chrome for Testing (Incognito)",
+                                 browserName: "Google Chrome for Testing", fallbackLabel: "")
+      == .init(primary: "Pricing — Acme", secondary: "Incognito", isFallback: false),
+      "card text strips Chrome for Testing branding and preserves Incognito mode")
+check(ChromeWindow.parseCardText(title: "Docs - Google Chrome (Guest)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Docs", secondary: "Guest", isFallback: false),
+      "card text strips browser branding and preserves Guest mode")
+check(ChromeWindow.parseCardText(title: "Google Chrome (Incognito)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome", secondary: "Incognito", isFallback: true),
+      "bare Incognito browser title is treated as fallback with mode preserved")
+check(ChromeWindow.parseCardText(title: " - Google Chrome (Guest)", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome", secondary: "Guest", isFallback: true),
+      "empty page title with Guest mode falls back to browser name with mode preserved")
+check(ChromeWindow.parseCardText(title: "Google Chrome (Incognito) - Tips - Google Chrome",
+                                 browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome (Incognito) - Tips", secondary: nil, isFallback: false),
+      "card text strips only the terminal browser suffix when Incognito appears in the page title")
 
 func procargs(_ argv: [String], env: [String]) -> ArraySlice<UInt8> {
     var argc = Int32(argv.count)
