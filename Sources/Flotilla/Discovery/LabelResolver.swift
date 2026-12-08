@@ -10,7 +10,7 @@ import Foundation
 ///   2. `entry.ticket`           — e.g. `APP-123`.
 ///   3. basename of `entry.worktree` — the lane's directory name.
 ///   4. `lane.surface`           — the terminal lane: a cmux tab (`◑ e branch`) or a Rex pane.
-///   5. `window.title`           — the inferred Chrome window title.
+///   5. `window.title`           — the parsed Chrome page title (without browser/profile suffixes).
 ///   6. `"untitled"`             — nothing usable anywhere.
 ///
 /// The cmux surface sits below the registry and above the title because it names the LANE (the
@@ -35,7 +35,10 @@ enum LabelResolver {
             if let basename = URL(fileURLWithPath: worktree).lastPathComponent.trimmedNonEmpty { return basename }
         }
         if let surface = lane?.surface.trimmedNonEmpty { return surface }
-        if let title = window.title.trimmedNonEmpty { return title }
+        let cardText = ChromeWindow.parseCardText(
+            title: window.title, browserName: window.browserName, fallbackLabel: ""
+        )
+        if !cardText.isFallback { return cardText.primary }
         return "untitled"
     }
 }

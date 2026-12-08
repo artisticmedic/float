@@ -436,6 +436,26 @@ check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: nil) =
       "an agent entry still labels a browser no lane claims")
 check(LabelResolver.resolve(window: labelWindow, entry: humanEntry, lane: liveLane) == "APP-99 · dashboard",
       "a hand-written registry label still outranks the lane")
+let suffixedWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                  title: "Pricing — Acme - Google Chrome for Testing", browserName: "Google Chrome for Testing",
+                                  frame: .zero, isMinimized: false, slotIndex: 0)
+let profileWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                 title: "Inbox (14) - Mail - Google Chrome - Work", browserName: "Google Chrome",
+                                 frame: .zero, isMinimized: false, slotIndex: 0)
+let bareBrowserWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                     title: "Google Chrome", browserName: "Google Chrome",
+                                     frame: .zero, isMinimized: false, slotIndex: 0)
+let untitledWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
+                                  title: "", browserName: "Google Chrome",
+                                  frame: .zero, isMinimized: false, slotIndex: 0)
+check(LabelResolver.resolve(window: suffixedWindow, entry: nil, lane: nil) == "Pricing — Acme",
+      "LabelResolver strips the Chrome browser suffix when falling back to window title")
+check(LabelResolver.resolve(window: profileWindow, entry: nil, lane: nil) == "Inbox (14) - Mail",
+      "LabelResolver strips the Chrome browser and profile suffix when falling back to window title")
+check(LabelResolver.resolve(window: bareBrowserWindow, entry: nil, lane: nil) == "untitled",
+      "LabelResolver falls through to untitled when window title is only the browser name")
+check(LabelResolver.resolve(window: untitledWindow, entry: nil, lane: nil) == "untitled",
+      "LabelResolver falls through to untitled when window title is empty")
 let decodedAgent = try? JSONDecoder().decode([RegistryEntry].self, from: Data(#"[{"label": "x", "pid": 4, "agent": true}, {"pid": 5}]"#.utf8))
 check(decodedAgent?.first?.agent == true && decodedAgent?.last?.agent == nil, "registry entries decode the agent flag when present")
 
