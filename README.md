@@ -6,8 +6,6 @@ Float finds Google Chrome (stable, beta, dev, canary, and app or PWA windows) an
 
 ## Install
 
-> Not released yet. The download and Homebrew links go live with the first release.
-
 Download the disk image from [Releases](https://github.com/artisticmedic/float/releases), open it, and drag Float to Applications. Float needs an Apple silicon Mac and macOS 26 or later.
 
 With Homebrew:
