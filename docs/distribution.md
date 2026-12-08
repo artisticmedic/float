@@ -54,9 +54,9 @@ Rebuilding or re-signing produces a different artifact and invalidates the stapl
 Test the stapled disk image (and again after uploading to GitHub Releases) on a clean Mac or fresh macOS guest VM without Xcode, cmux, or Rex installed:
 
 1. **Mount and install:** Double-click `Flotilla-VERSION-arm64.dmg`. Confirm the volume title reads **Drag Flotilla to Applications**, `Flotilla.app` sits on the left and `Applications` on the right, and drag `Flotilla.app` to Applications.
-2. **First launch:** Open Flotilla from `/Applications`. Confirm Gatekeeper accepts it cleanly (no quarantine block), the menu-bar icon appears, and no Dock icon appears.
-3. **Accessibility grant:** Open the menu bar icon, click **Grant Accessibility…**, enable Flotilla in System Settings, and confirm Flotilla picks up the grant without a relaunch.
-4. **Screen Recording grant:** Click **Grant Screen Recording…**, enable Flotilla in System Settings, and relaunch Flotilla. Confirm window thumbnails render in the grid instead of placeholders.
+2. **First launch:** Open Flotilla from `/Applications`. Confirm Gatekeeper accepts it cleanly (no quarantine block), the menu-bar icon appears, and the setup window opens (it has a Dock icon only while it is open).
+3. **Accessibility grant:** In the setup window, click **Open Settings** on the first row (named **Device Control and Data Access** on macOS 27, **Accessibility** on 26), enable Flotilla, and confirm the row turns **On** without a relaunch.
+4. **Screen Recording grant:** Click **Turn On** on the Screen Recording row. Confirm the system prompt appears and Flotilla is listed under Screen & System Audio Recording. Enable it, click **Relaunch**, and confirm the row reads **On** and the grid shows window pictures. Without the grant, cards show the page title instead.
 5. **Core switching loop:** Open several Chrome windows (occlude some behind other apps and minimize one). Press **⌃⌥⇧⌘C** (Hyper+C) from another app, press **1–9** or click a tile, and verify that exact Chrome window comes to the front and the grid closes. Test **⌃⌥⇧⌘R** (Hyper+R) to jump back to the most recent Chrome window.
 6. **Grant persistence:** Quit Flotilla (`⌘Q` from the menu) and launch it again. Confirm neither Accessibility nor Screen Recording prompts again.
 7. **Homebrew install (after publishing tap):** Run `brew install --cask artisticmedic/tap/flotilla` on a clean Mac and confirm the checksum matches and Flotilla launches.
