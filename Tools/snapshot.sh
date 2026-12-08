@@ -10,7 +10,7 @@ assets=${2:-}
 mkdir -p "$out"
 work=$(mktemp -d "${TMPDIR:-/tmp}/flotilla-snapshot.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-sources=$(find Sources/Flotilla -name '*.swift' ! -name FlotillaApp.swift ! -path 'Sources/Flotilla/FirstRun/*')
+sources=$(find Sources/Flotilla -name '*.swift' ! -name FlotillaApp.swift)
 # shellcheck disable=SC2086
 swiftc -D DEBUG -module-cache-path "$work/modules" $sources Tools/Snapshot/main.swift -o "$work/snapshot"
 mkdir -p "$work/home"
