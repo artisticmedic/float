@@ -79,7 +79,7 @@ _ = focusSession.present(focusRequest)
 check(!focusSession.dismissIfFocusLost(focusRequest, event: .appResigned, isKey: true, applicationHasKeyWindow: false, activatedPid: nil) && focusSession.id == focusRequest,
       "a deferred application check is ignored after panel key focus returns")
 check(!focusSession.dismissIfFocusLost(focusRequest, event: .appResigned, isKey: false, applicationHasKeyWindow: true, activatedPid: nil) && focusSession.id == focusRequest,
-      "moving focus to a Flotilla window preserves the editor")
+      "moving focus to a Float window preserves the editor")
 check(focusSession.dismissIfFocusLost(focusRequest, event: .workspaceActivated, isKey: true, applicationHasKeyWindow: true, activatedPid: 99) && focusSession.id == nil,
       "another app's activation dismisses before the panel resigns key")
 let newerFocusRequest = focusSession.begin()
@@ -179,7 +179,7 @@ check(!drafts.isModal && drafts.draftLabel.isEmpty, "a second Esc cancels the re
 
 check(Subprocess.run("/usr/bin/printf", ["hello"]) == "hello", "stdout captured")
 check(Subprocess.run("/usr/bin/false", []) == nil, "nonzero exit is rejected")
-check(Subprocess.run("/does-not-exist/flotilla-check", []) == nil, "launch failure is rejected")
+check(Subprocess.run("/does-not-exist/float-check", []) == nil, "launch failure is rejected")
 check(Subprocess.run(executable, ["--large-output"]) == String(repeating: "x", count: 262_144), "output larger than a pipe buffer drains")
 for fixture in ["--closed-stdout", "--ignore-term", "--inherited-stdout"] {
     let pidPath = executable + fixture + ".pid"
@@ -293,7 +293,7 @@ let laneSnapshot = """
  ]}
 """
 let laneSessions = """
-{"sessions": [{"sessionId": "s-1", "title": "Update Flotilla"}, {"sessionId": "s-2", "title": "ignored"},
+{"sessions": [{"sessionId": "s-1", "title": "Update Float"}, {"sessionId": "s-2", "title": "ignored"},
               {"sessionId": "s-9", "title": "headless"}, {"sessionId": "s-4", "title": "  "}]}
 """
 let cmuxLanes = CmuxLanes(snapshot: Data(laneSnapshot.utf8), sessions: Data(laneSessions.utf8))
@@ -302,7 +302,7 @@ check(cmuxLanes?.terminals["term_1"] == .init(id: "tab_term", label: "✳ f bran
 check(cmuxLanes?.terminals["term_2"]?.label == "web :3400", "a named terminal tab keeps its name over the title")
 check(cmuxLanes?.terminals["term_orphan"] == .init(id: "term_orphan", label: "left running", workspace: nil),
       "a terminal with no tab is still a lane")
-check(cmuxLanes?.chats["s-1"] == .init(id: "tab_chat", label: "Update Flotilla", workspace: "billing", labelNeedsSessionTitle: true),
+check(cmuxLanes?.chats["s-1"] == .init(id: "tab_chat", label: "Update Float", workspace: "billing", labelNeedsSessionTitle: true),
       "a chat lane takes its session title when the tab has no name")
 check(cmuxLanes?.chats["s-2"]?.label == "D26 lane", "a named chat tab keeps its name over the session title")
 check(cmuxLanes?.chats["s-3"] == .init(id: "tab_odd", label: nil, workspace: nil, labelNeedsSessionTitle: true),
@@ -427,10 +427,10 @@ check(rexCache.lanes[41]?.surface == "Avatar migration", "a lane whose terminal 
 
 let labelWindow = ChromeWindow(pid: 1, appElement: AXUIElementCreateApplication(1), axWindow: AXUIElementCreateApplication(1),
                                title: "localhost:3200", frame: .zero, isMinimized: false, slotIndex: 0)
-let liveLane = lane("Update Flotilla", port: nil)
+let liveLane = lane("Update Float", port: nil)
 let agentEntry = RegistryEntry(worktree: nil, ticket: nil, label: "agent browser", pid: 1, agent: true)
 let humanEntry = RegistryEntry(worktree: nil, ticket: "APP-99", label: "APP-99 · dashboard", pid: 1)
-check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: liveLane) == "Update Flotilla",
+check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: liveLane) == "Update Float",
       "a live lane outranks the label an agent wrote at launch")
 check(LabelResolver.resolve(window: labelWindow, entry: agentEntry, lane: nil) == "agent browser",
       "an agent entry still labels a browser no lane claims")

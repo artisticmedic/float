@@ -18,4 +18,4 @@ buildServer.json
 Config/Local.xcconfig
 
 # Rendered by scripts/finalize-dmg.sh; it is copied to the tap, not committed here.
-Casks/flotilla.rb
+Casks/float.rb

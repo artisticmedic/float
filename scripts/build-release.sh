@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a Developer ID-signed arm64 Release copy of Flotilla.app with hardened
+# Builds a Developer ID-signed arm64 Release copy of Float.app with hardened
 # runtime and a secure timestamp.
 #
 # Build strategy: `xcodegen generate` + `xcodebuild build -configuration Release`
@@ -12,23 +12,23 @@
 # signing file and do not need an Xcode Apple ID login or ExportOptions.plist.
 #
 # Environment overrides:
-#   FLOTILLA_APP            Destination .app bundle path (default: $PWD/.build/Flotilla.app)
-#   FLOTILLA_SIGN_IDENTITY  Developer ID Application name or SHA-1 (default: first match in keychain)
-#   FLOTILLA_TEAM_ID        10-char Apple Team ID (default: parsed from the chosen keychain identity)
-#   FLOTILLA_SCHEME         Xcode scheme name (default: Flotilla)
+#   FLOAT_APP            Destination .app bundle path (default: $PWD/.build/Float.app)
+#   FLOAT_SIGN_IDENTITY  Developer ID Application name or SHA-1 (default: first match in keychain)
+#   FLOAT_TEAM_ID        10-char Apple Team ID (default: parsed from the chosen keychain identity)
+#   FLOAT_SCHEME         Xcode scheme name (default: Float)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 root="$PWD"
 
-BUNDLE_ID="com.timgailey.flotilla"
-SCHEME="${FLOTILLA_SCHEME:-Flotilla}"
-APP="${FLOTILLA_APP:-$root/.build/Flotilla.app}"
+BUNDLE_ID="com.timgailey.float"
+SCHEME="${FLOAT_SCHEME:-Float}"
+APP="${FLOAT_APP:-$root/.build/Float.app}"
 DERIVED="$root/.build/derived-release"
 
 case "$APP" in
   /*.app) ;;
-  *) echo "FLOTILLA_APP must be an absolute path ending in .app: $APP" >&2; exit 1 ;;
+  *) echo "FLOAT_APP must be an absolute path ending in .app: $APP" >&2; exit 1 ;;
 esac
 
 if [ -e "$APP" ] || [ -L "$APP" ]; then
@@ -40,8 +40,8 @@ if [ -e "$APP" ] || [ -L "$APP" ]; then
 fi
 
 identities=$(security find-identity -v -p codesigning)
-if [ -n "${FLOTILLA_SIGN_IDENTITY:-}" ]; then
-  IDENTITY="$FLOTILLA_SIGN_IDENTITY"
+if [ -n "${FLOAT_SIGN_IDENTITY:-}" ]; then
+  IDENTITY="$FLOAT_SIGN_IDENTITY"
   matched_line=$(printf '%s\n' "$identities" | grep -F "$IDENTITY" | head -n 1 || true)
 else
   matched_line=$(printf '%s\n' "$identities" | grep 'Developer ID Application:' | head -n 1 || true)
@@ -49,13 +49,13 @@ else
 fi
 
 if [ -z "$IDENTITY" ]; then
-  echo "Release builds need a Developer ID Application identity in the keychain (or set FLOTILLA_SIGN_IDENTITY)." >&2
+  echo "Release builds need a Developer ID Application identity in the keychain (or set FLOAT_SIGN_IDENTITY)." >&2
   exit 1
 fi
 
-TEAM_ID="${FLOTILLA_TEAM_ID:-$(printf '%s\n' "$matched_line" | sed -n 's/.*(\([A-Z0-9]\{10\}\))".*/\1/p')}"
+TEAM_ID="${FLOAT_TEAM_ID:-$(printf '%s\n' "$matched_line" | sed -n 's/.*(\([A-Z0-9]\{10\}\))".*/\1/p')}"
 if [ -z "$TEAM_ID" ]; then
-  echo "Could not extract 10-character DEVELOPMENT_TEAM from identity '$IDENTITY'; set FLOTILLA_TEAM_ID." >&2
+  echo "Could not extract 10-character DEVELOPMENT_TEAM from identity '$IDENTITY'; set FLOAT_TEAM_ID." >&2
   exit 1
 fi
 
@@ -70,9 +70,9 @@ rm -rf "$DERIVED"
 mkdir -p "$DERIVED" "$(dirname "$APP")"
 
 # Command-line settings outrank Config/Signing.xcconfig and Config/Local.xcconfig.
-# Flotilla.app is signed in place during the Release build (do not mutate the bundle afterward).
+# Float.app is signed in place during the Release build (do not mutate the bundle afterward).
 xcodebuild \
-  -project "$root/Flotilla.xcodeproj" \
+  -project "$root/Float.xcodeproj" \
   -scheme "$SCHEME" \
   -configuration Release \
   -destination 'platform=macOS,arch=arm64' \
@@ -88,7 +88,7 @@ xcodebuild \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
   build
 
-BUILT_APP="$DERIVED/Build/Products/Release/Flotilla.app"
+BUILT_APP="$DERIVED/Build/Products/Release/Float.app"
 if [ ! -d "$BUILT_APP" ]; then
   echo "Expected built app at $BUILT_APP" >&2
   exit 1
@@ -103,7 +103,7 @@ if [ -z "$version" ]; then
   exit 1
 fi
 
-binary="$APP/Contents/MacOS/Flotilla"
+binary="$APP/Contents/MacOS/Float"
 arch=$(lipo -archs "$binary")
 if [ "$arch" != "arm64" ]; then
   echo "Expected arm64 binary, got '$arch': $binary" >&2

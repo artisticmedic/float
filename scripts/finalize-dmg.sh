@@ -4,21 +4,21 @@
 # generated after stapling.
 #
 # Usage:
-#   scripts/finalize-dmg.sh .build/distribution/Flotilla-VERSION-arm64.dmg
+#   scripts/finalize-dmg.sh .build/distribution/Float-VERSION-arm64.dmg
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 root="$PWD"
 
-image="${1:?Usage: scripts/finalize-dmg.sh .build/distribution/Flotilla-VERSION-arm64.dmg}"
+image="${1:?Usage: scripts/finalize-dmg.sh .build/distribution/Float-VERSION-arm64.dmg}"
 test -f "$image"
 
-template="$root/Casks/flotilla.rb.template"
+template="$root/Casks/float.rb.template"
 test -f "$template"
 
 name=$(basename "$image")
-if [[ ! "$name" =~ ^Flotilla-([0-9][0-9.]*)-arm64\.dmg$ ]]; then
-  echo "Unexpected DMG filename (expected Flotilla-VERSION-arm64.dmg): $name" >&2
+if [[ ! "$name" =~ ^Float-([0-9][0-9.]*)-arm64\.dmg$ ]]; then
+  echo "Unexpected DMG filename (expected Float-VERSION-arm64.dmg): $name" >&2
   exit 1
 fi
 version="${BASH_REMATCH[1]}"
@@ -33,7 +33,7 @@ hdiutil verify "$image" >/dev/null
 sha256=$(shasum -a 256 "$image" | awk '{print $1}')
 
 mkdir -p "$root/Casks"
-cask_out="$root/Casks/flotilla.rb"
+cask_out="$root/Casks/float.rb"
 
 python3 - "$template" "$cask_out" "$version" "$sha256" <<'PY'
 import pathlib, sys

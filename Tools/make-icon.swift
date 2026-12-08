@@ -1,4 +1,4 @@
-// Flotilla app icon generator. The mark comes from Sources/Flotilla/FleetMark.swift, so the
+// Float app icon generator. The mark comes from Sources/Float/FleetMark.swift, so the
 // app icon and the menu-bar glyph are drawn from the same paths.
 //
 // Usage:  Tools/make-icon.sh

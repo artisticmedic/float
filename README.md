@@ -1,27 +1,27 @@
-# Flotilla
+# Float
 
-Flotilla (Tim's Fantastically Fabulous Fleet Flotilla) lives in your Mac menu bar and fans every open Chrome window out into a full-screen numbered grid. Press a number or click a tile to bring that exact window to the front.
+Float (Tim's Fantastically Fabulous Floating Fleet) lives in your Mac menu bar and fans every open Chrome window out into a full-screen numbered grid. Press a number or click a tile to bring that exact window to the front.
 
-Flotilla finds Google Chrome (stable, beta, dev, canary, and app or PWA windows) and Chrome for Testing. Each separate Chrome process, including separate profiles and `--user-data-dir` instances, gets its own tile.
+Float finds Google Chrome (stable, beta, dev, canary, and app or PWA windows) and Chrome for Testing. Each separate Chrome process, including separate profiles and `--user-data-dir` instances, gets its own tile.
 
 ## Install
 
 > Not released yet. The download and Homebrew links go live with the first release.
 
-Download the disk image from [Releases](https://github.com/artisticmedic/flotilla/releases), open it, and drag Flotilla to Applications. Flotilla needs an Apple silicon Mac and macOS 26 or later.
+Download the disk image from [Releases](https://github.com/artisticmedic/float/releases), open it, and drag Float to Applications. Float needs an Apple silicon Mac and macOS 26 or later.
 
 With Homebrew:
 
 ```sh
-brew install --cask artisticmedic/tap/flotilla
+brew install --cask artisticmedic/tap/float
 ```
 
 ## Permissions
 
-Flotilla asks for two macOS permissions. While the first is off, a setup window opens at launch with both; the same items are in the menu bar menu.
+Float asks for two macOS permissions. While the first is off, a setup window opens at launch with both; the same items are in the menu bar menu.
 
-- **Accessibility** (called **Device Control and Data Access** in System Settings on macOS 27) lets Flotilla list your Chrome windows and bring the one you pick to the front. **Open Settings** takes you to the list; switch Flotilla on and it notices without a relaunch.
-- **Screen Recording** is optional. It shows a picture of each window in the grid; without it the cards are text only and switching still works. **Turn On** asks macOS for it. Then open **Screen & System Audio Recording** in System Settings, switch Flotilla on (add it with **+** if it isn't listed), and relaunch Flotilla so it can check again (System Settings offers **Quit & Reopen**).
+- **Accessibility** (called **Device Control and Data Access** in System Settings on macOS 27) lets Float list your Chrome windows and bring the one you pick to the front. **Open Settings** takes you to the list; switch Float on and it notices without a relaunch.
+- **Screen Recording** is optional. It shows a picture of each window in the grid; without it the cards are text only and switching still works. **Turn On** asks macOS for it. Then open **Screen & System Audio Recording** in System Settings, switch Float on (add it with **+** if it isn't listed), and relaunch Float so it can check again (System Settings offers **Quit & Reopen**).
 
 ## Shortcuts and URLs
 
@@ -40,8 +40,8 @@ Click a tile's title to rename it, right-click a tile to give it a status label,
 Scripts and launchers can use two URLs:
 
 ```sh
-open flotilla://show
-open flotilla://recent
+open float://show
+open float://recent
 ```
 
 ## Terminal labels
@@ -54,7 +54,7 @@ You need an Apple silicon Mac, macOS 26 or later, Xcode 26, and [XcodeGen](https
 
 ```sh
 xcodegen generate
-xcodebuild -scheme Flotilla -destination 'platform=macOS' -configuration Debug build
+xcodebuild -scheme Float -destination 'platform=macOS' -configuration Debug build
 ```
 
 The build is signed ad hoc unless you add your own identity. Ad-hoc builds run, but macOS asks for Accessibility and Screen Recording again after every rebuild. To keep the grants, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (git-ignored) and fill in an identity from `security find-identity -v -p codesigning`.
@@ -63,10 +63,10 @@ The build is signed ad hoc unless you add your own identity. Ad-hoc builds run, 
 
 ## How it raises windows
 
-Flotilla runs outside the App Sandbox so it can read and raise other apps' windows. It uses the public Accessibility API first. When macOS declines to activate the window, it falls back to private window APIs (`_AXUIElementGetWindow`, `_SLPSSetFrontProcessWithOptions`, `SLPSPostEventRecordTo`), loaded with `dlsym`. If a symbol is missing on your macOS version, Flotilla stays on the public path.
+Float runs outside the App Sandbox so it can read and raise other apps' windows. It uses the public Accessibility API first. When macOS declines to activate the window, it falls back to private window APIs (`_AXUIElementGetWindow`, `_SLPSSetFrontProcessWithOptions`, `SLPSPostEventRecordTo`), loaded with `dlsym`. If a symbol is missing on your macOS version, Float stays on the public path.
 
 ## Credits and license
 
 The window-raising fallback uses the SkyLight activation technique documented by [yabai](https://github.com/asmvik/yabai) and [AltTab](https://github.com/lwouis/alt-tab-macos).
 
-Flotilla is released under the [MIT License](LICENSE).
+Float is released under the [MIT License](LICENSE).

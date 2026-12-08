@@ -94,7 +94,7 @@ let textOnlyLanes = [
     Lane(name: "", port: nil, image: nil,
          title: "", browserName: "Google Chrome", hasTerminalLane: false),
     Lane(name: "APP-123 · release checklist", port: nil, image: nil,
-         title: "Release v1.2.0 Checklist · acme/flotilla - Google Chrome - Personal",
+         title: "Release v1.2.0 Checklist · acme/float - Google Chrome - Personal",
          browserName: "Google Chrome"),
 ]
 let lanes = switch scenario {
