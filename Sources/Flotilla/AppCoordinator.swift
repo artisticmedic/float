@@ -93,7 +93,7 @@ final class AppCoordinator: ObservableObject {
     /// `windows`, then shows the overlay. It must NOT call `NSApp.activate()`
     /// (summon must never steal focus) — `OverlayController.show` makes the panel
     /// key non-activatingly.
-    func summon(source: NSRunningApplication?) {
+    func summon(source: NSRunningApplication?, onShown: (@MainActor () -> Void)? = nil) {
         let started = DispatchTime.now().uptimeNanoseconds
         let bundle = source?.bundleIdentifier ?? "nil"
         let pid = source?.processIdentifier ?? -1
@@ -104,6 +104,7 @@ final class AppCoordinator: ObservableObject {
         log.info("summon reached — request=\(request.uuidString, privacy: .public) source=\(bundle, privacy: .public) pid=\(pid, privacy: .public)")
         refreshWindows { coordinator in
             let shown = coordinator.overlayController.show(source: source, request: request)
+            if shown { onShown?() }
             let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000
             let outcome = shown ? "ready" : "abandoned"
             coordinator.log.info("summon \(outcome, privacy: .public) — request=\(request.uuidString, privacy: .public) elapsed=\(elapsed, format: .fixed(precision: 1), privacy: .public)ms")
@@ -134,7 +135,7 @@ final class AppCoordinator: ObservableObject {
     /// second press dismisses, just like Esc; otherwise summon it. Visibility is read on the main
     /// actor (`OverlayPanel` is main-only). Only the hotkey toggles; the menu's "Show Fleet" and the
     /// `flotilla://show` URL stay pure-show so an explicit "show" is never a surprise close.
-    func toggle(source: NSRunningApplication?) {
+    func toggle(source: NSRunningApplication?, onShown: (@MainActor () -> Void)? = nil) {
         Task { @MainActor [weak self] in
             guard let self else { return }
             // Treat both "shown" and "opening" (summon mid-enumerate) as open, so a second press
@@ -143,7 +144,7 @@ final class AppCoordinator: ObservableObject {
                 self.log.info("hotkey toggle — overlay open/opening → dismiss")
                 self.overlayController.dismiss()
             } else {
-                self.summon(source: source)
+                self.summon(source: source, onShown: onShown)
             }
         }
     }

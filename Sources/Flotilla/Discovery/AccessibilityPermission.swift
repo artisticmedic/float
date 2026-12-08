@@ -94,7 +94,11 @@ final class PermissionModel: ObservableObject {
         }
     }
 
+    /// Someone who switches Flotilla on from here still needs the relaunch, so this counts
+    /// as asking too.
+    @MainActor
     func openScreenRecordingSettings() {
+        if screenRecordingRequest == .notAsked { screenRecordingRequest = .asked }
         Self.openPrivacyPane("Privacy_ScreenCapture")
     }
 

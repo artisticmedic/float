@@ -47,8 +47,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             let source = NSWorkspace.shared.frontmostApplication
             self.log.info("show-fleet command — source=\(source?.bundleIdentifier ?? "nil", privacy: .public)")
-            MainActor.assumeIsolated { self.firstRun.shortcutFired() }
-            self.coordinator.toggle(source: source)
+            self.coordinator.toggle(source: source) { [weak self] in
+                self?.firstRun.shortcutFired()
+            }
         }
         recentChromeHotKey.onFire = { [weak self] in
             self?.coordinator.jumpToRecentChrome()
@@ -152,7 +153,7 @@ private struct FleetMenu: View {
             Button("Open \(PrivacyPaneName.screenRecording) Settings…") {
                 permission.openScreenRecordingSettings()
             }
-            if permission.screenRecordingRequest == .asked {
+            if permission.screenRecordingRequest != .notAsked {
                 Button("Relaunch Flotilla") {
                     Relaunch.now()
                 }

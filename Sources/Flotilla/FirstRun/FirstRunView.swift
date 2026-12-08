@@ -63,7 +63,7 @@ private enum PermissionKind {
     }
 }
 
-private enum RowState { case off, asking, on, asked }
+private enum RowState { case off, on, asked }
 
 private struct ChecklistPage: View {
     @ObservedObject var permission: PermissionModel
@@ -74,8 +74,7 @@ private struct ChecklistPage: View {
         if permission.screenRecordingGranted { return .on }
         switch permission.screenRecordingRequest {
         case .notAsked: return .off
-        case .asking: return .asking
-        case .asked: return .asked
+        case .asking, .asked: return .asked
         }
     }
 
@@ -191,9 +190,6 @@ private struct PermissionRow: View {
                 Button("Turn On", action: open)
                     .accessibilityLabel("Turn On \(kind.title)")
             }
-        case .asking:
-            Button("Open Settings", action: openSettings)
-                .accessibilityLabel("Open \(PrivacyPaneName.screenRecording) Settings")
         case .on:
             Label {
                 Text("On")
