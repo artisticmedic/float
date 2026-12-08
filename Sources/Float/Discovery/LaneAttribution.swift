@@ -61,7 +61,7 @@ struct LaneAttributionCache {
 /// **Why not the registry.** The optional `~/.fleet/instances.json` carries
 /// `{worktree, ticket, label, pid}`, but a launcher can write its `pid` null, so those entries
 /// never join a window, and an entry that does carry the pid has a label looked up once at
-/// launch. The process tree holds the live answer. In cmux 1.0 an agent runs in one of two
+/// launch. The process tree holds the live answer. In cmux 2.0 an agent runs in one of two
 /// places, and cmux stamps the agent process's environment with which:
 ///
 ///     Chrome ← chrome-devtools-mcp ← claude ← zsh ← login ← cmux-tui __terminal-host   CMUX_TUI_TERMINAL_ID
@@ -89,9 +89,9 @@ struct LaneAttributionCache {
 enum LaneAttribution {
     private static let log = Logger(subsystem: "com.timgailey.float", category: "lanes")
 
-    /// Where a cmux 1.0 CLI lives. A GUI app inherits a bare `PATH`
+    /// Where a cmux 2.0 CLI lives. A GUI app inherits a bare `PATH`
     /// (`/usr/bin:/bin:/usr/sbin:/sbin`) — not the login shell's — so `cmux` has to be found by
-    /// absolute path, not by name. cmux NIGHTLY became a 1.0 build and replaced cmux
+    /// absolute path, not by name. cmux NIGHTLY (now 2.0) replaced cmux
     /// NEXT, which can stay installed but no longer updates; NEXT's CLI fails fast when its app isn't
     /// running, so it costs little as the fallback. A 0.6x CLI at the NIGHTLY path has neither
     /// `agents snapshot` nor `acp`, and reads as unavailable.
@@ -289,9 +289,9 @@ struct TerminalLanes {
     }
 }
 
-// MARK: - cmux 1.0 lanes
+// MARK: - cmux 2.0 lanes
 
-/// The terminal tabs and chat tabs cmux 1.0 knows about, keyed the way their processes name
+/// The terminal tabs and chat tabs cmux 2.0 knows about, keyed the way their processes name
 /// them: a terminal by the `CMUX_TUI_TERMINAL_ID` its shell inherits, a chat by the
 /// `CMUX_AGENT_SESSION` acpmux gives its agent.
 ///
@@ -348,7 +348,7 @@ struct CmuxLanes {
         return nil
     }
 
-    /// `nil` when `snapshot` isn't a cmux 1.0 agents snapshot at all.
+    /// `nil` when `snapshot` isn't a cmux 2.0 agents snapshot at all.
     init?(snapshot: Data, sessions: Data?) {
         guard let root = (try? JSONSerialization.jsonObject(with: snapshot)) as? [String: Any],
               let tabs = root["tabs"] as? [[String: Any]]

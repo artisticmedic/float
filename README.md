@@ -46,7 +46,7 @@ open float://recent
 
 ## Terminal labels
 
-With **cmux 1.0** or **Rex**, a Chrome window started from a terminal session (for example by a coding agent) is labelled with that tab or pane's name, and shows the local dev-server port its session is serving. Neither terminal is required; without them, tiles use the Chrome window title.
+With **cmux 2.0** (currently the nightly build) or **Rex**, a Chrome window started from a terminal session (for example by a coding agent) is labelled with that tab or pane's name, and shows the local dev-server port its session is serving. Neither terminal is required; without them, tiles use the Chrome window title.
 
 ## Build from source
 
