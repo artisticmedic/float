@@ -135,11 +135,11 @@ private struct FleetMenu: View {
 
     var body: some View {
         if !permission.isTrusted {
-            Text("Accessibility not granted — Flotilla can't see Chrome windows.")
-            Button("Grant Accessibility…") {
+            Text("Flotilla can't see Chrome windows yet.")
+            Button("Open \(PrivacyPaneName.accessibility) Settings…") {
                 permission.requestTrust()
             }
-            Text("Grant in System Settings. Flotilla picks it up without a relaunch.")
+            Text("Switch Flotilla on there. No relaunch needed.")
             Divider()
         }
 

@@ -52,7 +52,7 @@ struct FirstRunView: View {
 private enum PermissionKind {
     case accessibility, screenRecording
 
-    var title: String { self == .accessibility ? "Accessibility" : "Screen Recording" }
+    var title: String { self == .accessibility ? PrivacyPaneName.accessibility : "Screen Recording" }
     var badge: String { self == .accessibility ? "Required" : "Optional" }
     var symbol: String { self == .accessibility ? "accessibility" : "rectangle.dashed.badge.record" }
     var tint: Color { self == .accessibility ? .blue : .indigo }
