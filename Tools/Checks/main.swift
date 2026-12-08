@@ -439,6 +439,34 @@ check(LabelResolver.resolve(window: labelWindow, entry: humanEntry, lane: liveLa
 let decodedAgent = try? JSONDecoder().decode([RegistryEntry].self, from: Data(#"[{"label": "x", "pid": 4, "agent": true}, {"pid": 5}]"#.utf8))
 check(decodedAgent?.first?.agent == true && decodedAgent?.last?.agent == nil, "registry entries decode the agent flag when present")
 
+check(ChromeWindow.parseCardText(title: "Pricing — Acme - Google Chrome", browserName: "Google Chrome", fallbackLabel: "pricing")
+      == .init(primary: "Pricing — Acme", secondary: nil, isFallback: false),
+      "card text strips the trailing Chrome browser name")
+check(ChromeWindow.parseCardText(title: "Pricing — Acme - Google Chrome for Testing", browserName: "Google Chrome for Testing", fallbackLabel: "pricing")
+      == .init(primary: "Pricing — Acme", secondary: nil, isFallback: false),
+      "card text strips Chrome for Testing before Google Chrome")
+check(ChromeWindow.parseCardText(title: "Inbox (14) - Gmail - Google Chrome - Work", browserName: "Google Chrome", fallbackLabel: "mail")
+      == .init(primary: "Inbox (14) - Gmail", secondary: "Work", isFallback: false),
+      "card text splits multi-profile Chrome titles into page title and profile")
+check(ChromeWindow.parseCardText(title: "Google Chrome - Download - Google Chrome", browserName: "Google Chrome", fallbackLabel: "")
+      == .init(primary: "Google Chrome - Download", secondary: nil, isFallback: false),
+      "card text only strips the trailing browser suffix")
+check(ChromeWindow.parseCardText(title: "localhost:3200", browserName: "Google Chrome for Testing", fallbackLabel: "dev")
+      == .init(primary: "localhost:3200", secondary: nil, isFallback: false),
+      "card text preserves titles without a browser suffix")
+check(ChromeWindow.parseCardText(title: "", browserName: "Google Chrome Canary", fallbackLabel: "dev")
+      == .init(primary: "Google Chrome Canary", secondary: nil, isFallback: true),
+      "empty window title falls back to browser name")
+check(ChromeWindow.parseCardText(title: "   ", browserName: "", fallbackLabel: "pricing page copy")
+      == .init(primary: "pricing page copy", secondary: nil, isFallback: true),
+      "empty title and browser name fall back to the card label")
+check(ChromeWindow.parseCardText(title: "Google Chrome", browserName: "Google Chrome", fallbackLabel: "dev")
+      == .init(primary: "Google Chrome", secondary: nil, isFallback: true),
+      "bare browser title is treated as fallback text")
+check(ChromeWindow.parseCardText(title: " - Google Chrome - Work", browserName: "Google Chrome", fallbackLabel: "dev")
+      == .init(primary: "Work", secondary: nil, isFallback: true),
+      "empty page title with profile falls back to the profile name")
+
 func procargs(_ argv: [String], env: [String]) -> ArraySlice<UInt8> {
     var argc = Int32(argv.count)
     var bytes = withUnsafeBytes(of: &argc) { Array($0) }

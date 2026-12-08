@@ -33,6 +33,16 @@ enum ChromeEnumerator {
         return bundlePrefixes.contains { bundleIdentifier.hasPrefix($0) }
     }
 
+    private static func fallbackBrowserName(for bundleIdentifier: String?) -> String {
+        guard let bundleIdentifier else { return "" }
+        if bundleIdentifier.hasPrefix("com.google.chrome.for.testing") { return "Google Chrome for Testing" }
+        if bundleIdentifier.hasPrefix("com.google.Chrome.canary") { return "Google Chrome Canary" }
+        if bundleIdentifier.hasPrefix("com.google.Chrome.beta") { return "Google Chrome Beta" }
+        if bundleIdentifier.hasPrefix("com.google.Chrome.dev") { return "Google Chrome Dev" }
+        if bundleIdentifier.hasPrefix("com.google.Chrome") { return "Google Chrome" }
+        return ""
+    }
+
     private static let log = Logger(subsystem: "com.timgailey.flotilla", category: "enumerator")
 
     /// Enumerate every standard Chrome window across all Chrome pids.
@@ -62,6 +72,8 @@ enum ChromeEnumerator {
 
         for app in chromeApps {
             let pid = app.processIdentifier
+            let browserName = app.localizedName?.trimmedNonEmpty
+                ?? fallbackBrowserName(for: app.bundleIdentifier)
             let appEl = AXUIElementCreateApplication(pid)
 
             // Bound this pid's IPC BEFORE any attribute read.
@@ -95,6 +107,7 @@ enum ChromeEnumerator {
                         appElement: appEl,
                         axWindow: axWindow,
                         title: title,
+                        browserName: browserName,
                         frame: CGRect(origin: position, size: size),
                         isMinimized: isMinimized,
                         slotIndex: slot

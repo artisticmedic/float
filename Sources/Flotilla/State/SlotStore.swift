@@ -388,6 +388,7 @@ final class SlotStore {
             appElement: w.appElement,
             axWindow: w.axWindow,
             title: w.title,
+            browserName: w.browserName,
             label: w.label,
             frame: w.frame,
             isMinimized: w.isMinimized,

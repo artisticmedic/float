@@ -21,6 +21,8 @@ struct ChromeWindow: Identifiable {
 
     let title: String
 
+    let browserName: String
+
     /// Resolved display label for the cell. The coordinator sets this in place
     /// after enumeration by joining the registry entry for `pid` through
     /// `LabelResolver.resolve(window:entry:)`. A `var` — not a
@@ -78,6 +80,7 @@ struct ChromeWindow: Identifiable {
         appElement: AXUIElement,
         axWindow: AXUIElement,
         title: String,
+        browserName: String = "",
         label: String = "",
         frame: CGRect,
         isMinimized: Bool,
@@ -92,6 +95,7 @@ struct ChromeWindow: Identifiable {
         self.appElement = appElement
         self.axWindow = axWindow
         self.title = title
+        self.browserName = browserName
         self.label = label
         self.frame = frame
         self.isMinimized = isMinimized
@@ -100,5 +104,76 @@ struct ChromeWindow: Identifiable {
         self.slotKey = slotKey
         self.lane = lane
         self.isSlotOwner = isSlotOwner
+    }
+
+    struct CardText: Equatable {
+        let primary: String
+        let secondary: String?
+        let isFallback: Bool
+    }
+
+    // Longest first so "Google Chrome for Testing" is stripped before "Google Chrome".
+    private static let browserTitleSuffixes = [
+        "Google Chrome for Testing",
+        "Google Chrome Canary",
+        "Google Chrome Beta",
+        "Google Chrome Dev",
+        "Google Chrome",
+    ]
+    private static let titleSeparators = [" - ", " – "]
+
+    func cardText(fallbackLabel: String) -> CardText {
+        Self.parseCardText(title: title, browserName: browserName, fallbackLabel: fallbackLabel)
+    }
+
+    static func parseCardText(title: String, browserName: String, fallbackLabel: String) -> CardText {
+        let fallback = browserName.trimmedNonEmpty ?? fallbackLabel.trimmedNonEmpty ?? "Google Chrome"
+        guard let raw = title.trimmedNonEmpty else {
+            return CardText(primary: fallback, secondary: nil, isFallback: true)
+        }
+
+        if browserTitleSuffixes.contains(raw) || raw == browserName.trimmedNonEmpty {
+            return CardText(primary: raw, secondary: nil, isFallback: true)
+        }
+
+        for browser in browserTitleSuffixes {
+            for sep in titleSeparators {
+                let suffix = "\(sep)\(browser)"
+                if raw.hasSuffix(suffix) {
+                    let page = String(raw.dropLast(suffix.count)).trimmedNonEmpty
+                    return CardText(primary: page ?? browser, secondary: nil, isFallback: page == nil)
+                }
+                let barePrefix = "\(sep.trimmingCharacters(in: .whitespaces)) \(browser)"
+                if raw == barePrefix {
+                    return CardText(primary: browser, secondary: nil, isFallback: true)
+                }
+            }
+        }
+
+        for browser in browserTitleSuffixes {
+            for left in titleSeparators {
+                for right in titleSeparators {
+                    let marker = "\(left)\(browser)\(right)"
+                    if let range = raw.range(of: marker, options: .backwards) {
+                        let page = String(raw[..<range.lowerBound]).trimmedNonEmpty
+                        let profile = String(raw[range.upperBound...]).trimmedNonEmpty
+                        if let page {
+                            return CardText(primary: page, secondary: profile, isFallback: false)
+                        }
+                        if let profile {
+                            return CardText(primary: profile, secondary: nil, isFallback: true)
+                        }
+                        return CardText(primary: browser, secondary: nil, isFallback: true)
+                    }
+                    let leadingMarker = "\(left.trimmingCharacters(in: .whitespaces)) \(browser)\(right)"
+                    if raw.hasPrefix(leadingMarker) {
+                        let profile = String(raw.dropFirst(leadingMarker.count)).trimmedNonEmpty
+                        return CardText(primary: profile ?? browser, secondary: nil, isFallback: true)
+                    }
+                }
+            }
+        }
+
+        return CardText(primary: raw, secondary: nil, isFallback: false)
     }
 }
