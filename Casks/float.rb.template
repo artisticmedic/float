@@ -7,9 +7,9 @@ cask "float" do
   desc "Menu bar grid switcher for Google Chrome windows"
   homepage "https://timgailey.com/apps/float/"
 
+  depends_on arch: :arm64
   # `:tahoe` means macOS 26 or later; Homebrew deprecates the ">= :tahoe" string form.
   depends_on macos: :tahoe
-  depends_on arch: :arm64
 
   app "Float.app"
 
